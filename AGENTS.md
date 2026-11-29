@@ -38,13 +38,13 @@ cd app && npm run build       # Production client/server build
 
 Delegate subsystem schemas, architecture specs, and operational guides so this root prompt stays compact:
 
-| Area / subsystem | Contract file |
-| --- | --- |
-| Document, ontology & index JSON/frontmatter schemas | `docs/specs/data-schema.md` |
-| Composable suite boundary (Nexus + Mentorion) | `docs/architecture/composable-suite.md` |
-| Ranking, BM25 retrieval & Knowledge Graph pruning | `docs/architecture/ranking-and-indexing.md`, `docs/architecture/graph-pruning.md` |
-| Note authoring, writing philosophy & graph/index guides | `docs/guides/` (`create-note.md`, `writing-philosophy.md`, `updating-index.md`, `updating-knowledge-graph.md`, `private-vault-setup.md`, `agent-query-cli.md`) |
-| Agent engineering guardrails, provenance, evals & workflows | `docs/agents/` (`guardrails.md`, `provenance.md`, `evals.md`, `workflows.md`) |
+| Subsystem | Scope | Contract |
+| --- | --- | --- |
+| Data Schema | Document, ontology & index JSON/frontmatter schemas | `docs/specs/data-schema.md` |
+| Composable Suite | Nexus + Mentorion integration boundary | `docs/architecture/composable-suite.md` |
+| Retrieval & Graph | Ranking, BM25 retrieval & Knowledge Graph pruning | `docs/architecture/ranking-and-indexing.md`, `docs/architecture/graph-pruning.md` |
+| Guides | Note authoring, writing philosophy & graph/index CLI | `docs/guides/` (`create-note.md`, `writing-philosophy.md`, `updating-index.md`, `updating-knowledge-graph.md`, `private-vault-setup.md`, `agent-query-cli.md`) |
+| Agent Engineering | Guardrails, provenance, evals & workflows | `docs/agents/` (`guardrails.md`, `provenance.md`, `evals.md`, `workflows.md`) |
 
 ## Repo-wide non-regression invariants
 
