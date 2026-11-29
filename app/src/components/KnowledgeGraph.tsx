@@ -607,7 +607,7 @@ export function KnowledgeGraph({
                     />
                     <text
                       x={box.cx}
-                      y={box.cy - box.ry - 10}
+                      y={box.cy - box.ry + 24}
                       textAnchor="middle"
                       fill={box.color}
                       stroke="var(--bg-page)"

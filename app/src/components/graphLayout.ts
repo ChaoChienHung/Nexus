@@ -64,20 +64,21 @@ function computeEnclosingEllipse(nodes: SimNode[]): {
   }
 
   const cx = (minX + maxX) / 2;
-  const cy = (minY + maxY) / 2;
+  const cy = (minY + maxY) / 2 - 12;
   const rx0 = Math.max(42, (maxX - minX) / 2) + 54;
-  const ry0 = Math.max(36, (maxY - minY) / 2) + 46;
+  const ry0 = Math.max(44, (maxY - minY) / 2) + 56;
 
   let maxNorm = 1;
   for (const n of nodes) {
-    const norm = Math.hypot((Math.abs(n.x - cx) + 44) / rx0, (Math.abs(n.y - cy) + 36) / ry0);
+    const yClearance = n.y < cy ? 56 : 36;
+    const norm = Math.hypot((Math.abs(n.x - cx) + 44) / rx0, (Math.abs(n.y - cy) + yClearance) / ry0);
     if (norm > maxNorm) maxNorm = norm;
   }
 
   let rx = rx0 * maxNorm;
   let ry = ry0 * maxNorm;
   rx = Math.max(rx, ry * 0.68, 94);
-  ry = Math.max(ry, rx * 0.56, 76);
+  ry = Math.max(ry, rx * 0.56, 84);
 
   return { cx, cy, rx, ry };
 }
@@ -437,7 +438,7 @@ export function computeClusteredLayout(
 
   const resolveEllipseCollision = (a: MacroBody, b: MacroBody, gap: number, stiffness: number) => {
     const sumRx = a.cluster.rx + b.cluster.rx + gap;
-    const sumRy = a.cluster.ry + b.cluster.ry + gap + 24;
+    const sumRy = a.cluster.ry + b.cluster.ry + gap;
     let dx = b.cx - a.cx;
     let dy = b.cy - a.cy;
     if (Math.abs(dx) < 1e-4 && Math.abs(dy) < 1e-4) {
@@ -558,9 +559,9 @@ export function computeClusterBoxes(
       rx,
       ry,
       x: cx - rx,
-      y: cy - ry - 24,
+      y: cy - ry,
       width: rx * 2,
-      height: ry * 2 + 24,
+      height: ry * 2,
       color: getCategoryColor(colorIdx, theme),
       count: list.length,
     });
