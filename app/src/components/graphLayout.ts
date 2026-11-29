@@ -10,6 +10,10 @@ export interface SimNode extends GraphNode {
 export interface CategoryClusterBox {
   key: string;
   label: string;
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
   x: number;
   y: number;
   width: number;
@@ -40,12 +44,43 @@ const DARK_PALETTE = [
   '#e2b45e',
 ];
 
-const BOX_PAD_X = 56;
-const BOX_PAD_Y = 48;
-const BOX_HEADER_H = 30;
-const LIVE_PAD_X = 52;
-const LIVE_PAD_Y = 44;
-const CLUSTER_GAP = 84;
+const CLUSTER_GAP = 72;
+
+function computeEnclosingEllipse(nodes: SimNode[]): {
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+} {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const n of nodes) {
+    if (n.x < minX) minX = n.x;
+    if (n.x > maxX) maxX = n.x;
+    if (n.y < minY) minY = n.y;
+    if (n.y > maxY) maxY = n.y;
+  }
+
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const rx0 = Math.max(42, (maxX - minX) / 2) + 54;
+  const ry0 = Math.max(36, (maxY - minY) / 2) + 46;
+
+  let maxNorm = 1;
+  for (const n of nodes) {
+    const norm = Math.hypot((Math.abs(n.x - cx) + 44) / rx0, (Math.abs(n.y - cy) + 36) / ry0);
+    if (norm > maxNorm) maxNorm = norm;
+  }
+
+  let rx = rx0 * maxNorm;
+  let ry = ry0 * maxNorm;
+  rx = Math.max(rx, ry * 0.68, 94);
+  ry = Math.max(ry, rx * 0.56, 76);
+
+  return { cx, cy, rx, ry };
+}
 
 export function getCategoryColor(index: number, theme: 'light' | 'dark'): string {
   const palette = theme === 'light' ? LIGHT_PALETTE : DARK_PALETTE;
@@ -268,6 +303,8 @@ export function computeClusteredLayout(
   interface LocalCluster {
     key: string;
     nodes: SimNode[];
+    rx: number;
+    ry: number;
     width: number;
     height: number;
   }
@@ -350,33 +387,16 @@ export function computeClusteredLayout(
       }
     }
 
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
+    const ell = computeEnclosingEllipse(sim);
     for (const n of sim) {
-      if (n.x < minX) minX = n.x;
-      if (n.x > maxX) maxX = n.x;
-      if (n.y < minY) minY = n.y;
-      if (n.y > maxY) maxY = n.y;
+      n.x = n.x - ell.cx + ell.rx;
+      n.y = n.y - ell.cy + ell.ry;
     }
 
-    const spanW = maxX - minX;
-    const spanH = maxY - minY;
-    const minHeaderW = Math.max(150, key.length * 8.5 + 48);
-    const width = Math.max(minHeaderW, spanW + BOX_PAD_X * 2);
-    const height = spanH + BOX_PAD_Y * 2 + BOX_HEADER_H;
-    const extraX = Math.max(0, (width - (spanW + BOX_PAD_X * 2)) / 2);
-
-    for (const n of sim) {
-      n.x = n.x - minX + BOX_PAD_X + extraX;
-      n.y = n.y - minY + BOX_PAD_Y + BOX_HEADER_H;
-    }
-
-    return { key, nodes: sim, width, height };
+    return { key, nodes: sim, rx: ell.rx, ry: ell.ry, width: ell.rx * 2, height: ell.ry * 2 };
   });
 
-  // Stage 2: Organic constellation macro-body simulation + AABB non-overlap separation
+  // Stage 2: Organic constellation macro-body simulation + elliptical non-overlap separation
   const crossWeights = new Map<string, number>();
   for (const e of edges) {
     if (e.redundant) continue;
@@ -415,26 +435,25 @@ export function computeClusteredLayout(
     };
   });
 
-  const resolveAABB = (a: MacroBody, b: MacroBody, gap: number, stiffness: number) => {
-    const reqX = (a.cluster.width + b.cluster.width) / 2 + gap;
-    const reqY = (a.cluster.height + b.cluster.height) / 2 + gap;
-    const dx = b.cx - a.cx;
-    const dy = b.cy - a.cy;
-    const overlapX = reqX - Math.abs(dx);
-    const overlapY = reqY - Math.abs(dy);
-    if (overlapX <= 0 || overlapY <= 0) return;
-
-    if (overlapX < overlapY) {
-      const sign = dx >= 0 ? 1 : -1;
-      const push = overlapX * 0.5 * stiffness;
-      a.cx -= sign * push;
-      b.cx += sign * push;
-    } else {
-      const sign = dy >= 0 ? 1 : -1;
-      const push = overlapY * 0.5 * stiffness;
-      a.cy -= sign * push;
-      b.cy += sign * push;
+  const resolveEllipseCollision = (a: MacroBody, b: MacroBody, gap: number, stiffness: number) => {
+    const sumRx = a.cluster.rx + b.cluster.rx + gap;
+    const sumRy = a.cluster.ry + b.cluster.ry + gap + 24;
+    let dx = b.cx - a.cx;
+    let dy = b.cy - a.cy;
+    if (Math.abs(dx) < 1e-4 && Math.abs(dy) < 1e-4) {
+      dx = 1;
+      dy = 0.5;
     }
+    const norm = Math.hypot(dx / sumRx, dy / sumRy);
+    if (norm >= 1) return;
+
+    const scale = 1 / Math.max(norm, 1e-3) - 1;
+    const pushX = dx * scale * 0.5 * stiffness;
+    const pushY = dy * scale * 0.5 * stiffness;
+    a.cx -= pushX;
+    a.cy -= pushY;
+    b.cx += pushX;
+    b.cy += pushY;
   };
 
   for (let step = 0; step < 120; step++) {
@@ -478,24 +497,24 @@ export function computeClusteredLayout(
 
     for (let i = 0; i < bodies.length; i++) {
       for (let j = i + 1; j < bodies.length; j++) {
-        resolveAABB(bodies[i], bodies[j], CLUSTER_GAP, 0.85);
+        resolveEllipseCollision(bodies[i], bodies[j], CLUSTER_GAP, 0.85);
       }
     }
   }
 
-  // Final pure AABB separation pass to guarantee zero overlapping dashed rectangles
+  // Final pure elliptical separation pass to guarantee zero overlapping dashed ellipses
   for (let pass = 0; pass < 40; pass++) {
     for (let i = 0; i < bodies.length; i++) {
       for (let j = i + 1; j < bodies.length; j++) {
-        resolveAABB(bodies[i], bodies[j], CLUSTER_GAP, 1.0);
+        resolveEllipseCollision(bodies[i], bodies[j], CLUSTER_GAP, 1.0);
       }
     }
   }
 
   const simNodes: SimNode[] = [];
   for (const body of bodies) {
-    const boxX = body.cx - body.cluster.width / 2;
-    const boxY = body.cy - body.cluster.height / 2;
+    const boxX = body.cx - body.cluster.rx;
+    const boxY = body.cy - body.cluster.ry;
     for (const n of body.cluster.nodes) {
       simNodes.push({
         ...n,
@@ -528,32 +547,20 @@ export function computeClusterBoxes(
 
   const boxes: CategoryClusterBox[] = [];
   for (const [key, list] of buckets.entries()) {
-    let minX = Infinity;
-    let maxX = -Infinity;
-    let minY = Infinity;
-    let maxY = -Infinity;
-    for (const n of list) {
-      if (n.x < minX) minX = n.x;
-      if (n.x > maxX) maxX = n.x;
-      if (n.y < minY) minY = n.y;
-      if (n.y > maxY) maxY = n.y;
-    }
-    const minHeaderW = Math.max(150, key.length * 8.5 + 48);
-    const rawW = maxX - minX + LIVE_PAD_X * 2;
-    const width = Math.max(minHeaderW, rawW);
-    const extraX = Math.max(0, (width - rawW) / 2);
-    const x = minX - LIVE_PAD_X - extraX;
-    const y = minY - LIVE_PAD_Y - BOX_HEADER_H;
-    const height = maxY - minY + LIVE_PAD_Y * 2 + BOX_HEADER_H;
+    const { cx, cy, rx, ry } = computeEnclosingEllipse(list);
     const colorIdx = clusterColorMap.get(key) ?? 0;
 
     boxes.push({
       key,
       label: key,
-      x,
-      y,
-      width,
-      height,
+      cx,
+      cy,
+      rx,
+      ry,
+      x: cx - rx,
+      y: cy - ry - 24,
+      width: rx * 2,
+      height: ry * 2 + 24,
       color: getCategoryColor(colorIdx, theme),
       count: list.length,
     });

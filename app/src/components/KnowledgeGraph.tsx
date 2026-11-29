@@ -592,12 +592,11 @@ export function KnowledgeGraph({
               <g className="graph-cluster-layer">
                 {clusterBoxes.map((box) => (
                   <g key={box.key}>
-                    <rect
-                      x={box.x}
-                      y={box.y}
-                      width={box.width}
-                      height={box.height}
-                      rx={14}
+                    <ellipse
+                      cx={box.cx}
+                      cy={box.cy}
+                      rx={box.rx}
+                      ry={box.ry}
                       fill={box.color}
                       fillOpacity={theme === 'light' ? 0.045 : 0.065}
                       stroke={box.color}
@@ -607,10 +606,14 @@ export function KnowledgeGraph({
                       style={{ pointerEvents: 'none' }}
                     />
                     <text
-                      x={box.x + 14}
-                      y={box.y + 22}
+                      x={box.cx}
+                      y={box.cy - box.ry - 10}
+                      textAnchor="middle"
                       fill={box.color}
-                      fontSize="13"
+                      stroke="var(--bg-page)"
+                      strokeWidth={4}
+                      paintOrder="stroke"
+                      fontSize="13.5"
                       fontWeight={650}
                       style={{ pointerEvents: 'none', userSelect: 'none' }}
                     >
