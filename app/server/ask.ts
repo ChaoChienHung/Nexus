@@ -1,4 +1,5 @@
 import { searchNexus, searchSections } from './query';
+import { serializeLocalGraphForPrompt } from './localGraph';
 import type { NexusIndex } from './types';
 
 export type AskProvider = 'ollama' | 'openai' | 'anthropic' | 'gemini' | 'retrieval';
@@ -32,6 +33,7 @@ export interface AskRequest {
   scope: AskScope;
   docId?: string;
   category?: string;
+  includeLocalGraph?: boolean;
   provider: AskProvider;
   baseUrl?: string;
   apiKey?: string;
@@ -77,6 +79,7 @@ export interface AskResponse {
   answer: string;
   citations: AskCitation[];
   concepts: AskConceptRef[];
+  localGraphUsed?: { nodeCount: number; edgeCount: number };
   providerUsed: AskProvider;
   modelUsed: string;
   warning?: string;
@@ -104,6 +107,8 @@ function buildGroundedContext(index: NexusIndex, req: AskRequest): {
   citations: AskCitation[];
   concepts: AskConceptRef[];
   contextPrompt: string;
+  localGraphUsed?: { nodeCount: number; edgeCount: number };
+  localGraphSummaryLines: string[];
 } {
   const lang = req.lang ?? 'zh-Hant';
   const category = req.scope === 'category' ? req.category : undefined;
@@ -206,6 +211,21 @@ function buildGroundedContext(index: NexusIndex, req: AskRequest): {
           .join('\n\n'),
     );
   }
+
+  let localGraphUsed: { nodeCount: number; edgeCount: number } | undefined;
+  let localGraphSummaryLines: string[] = [];
+  if (req.includeLocalGraph && req.docId) {
+    const localGraph = serializeLocalGraphForPrompt(index, req.docId, { lang });
+    if (localGraph.text) {
+      parts.push(localGraph.text);
+      localGraphUsed = {
+        nodeCount: localGraph.nodeCount,
+        edgeCount: localGraph.edgeCount,
+      };
+      localGraphSummaryLines = localGraph.summaryLines;
+    }
+  }
+
   if (concepts.length > 0) {
     parts.push(
       '### Ontology Concepts\n' +
@@ -228,6 +248,8 @@ function buildGroundedContext(index: NexusIndex, req: AskRequest): {
     citations: citations.slice(0, 6),
     concepts,
     contextPrompt: parts.join('\n\n'),
+    localGraphUsed,
+    localGraphSummaryLines,
   };
 }
 
@@ -235,8 +257,9 @@ function buildRetrievalFallbackAnswer(
   citations: AskCitation[],
   concepts: AskConceptRef[],
   lang: 'zh-Hant' | 'en',
+  localGraphSummaryLines: string[] = [],
 ): string {
-  if (citations.length === 0 && concepts.length === 0) {
+  if (citations.length === 0 && concepts.length === 0 && localGraphSummaryLines.length === 0) {
     return lang === 'zh-Hant'
       ? '在目前範圍內找不到直接相關的筆記段落或術語，可以試著切換到「整個知識庫」或換個關鍵字。'
       : 'No matching sections or concepts were found in the current scope. Try switching to Full Vault or rephrasing your query.';
@@ -257,18 +280,30 @@ function buildRetrievalFallbackAnswer(
       lines.push(`- **${c.title}${heading}** — ${c.snippet}`);
     }
   }
+  if (localGraphSummaryLines.length > 0) {
+    if (lines.length > 0) lines.push('');
+    lines.push(
+      lang === 'zh-Hant' ? '**局部知識圖譜關聯：**' : '**Local Knowledge Graph Relations:**',
+    );
+    for (const line of localGraphSummaryLines) {
+      lines.push(`- ${line}`);
+    }
+  }
   return lines.join('\n');
 }
 
 export async function askNexusVault(index: NexusIndex, req: AskRequest): Promise<AskResponse> {
   const lang = req.lang ?? 'zh-Hant';
-  const { citations, concepts, contextPrompt } = buildGroundedContext(index, req);
+  const { citations, concepts, contextPrompt, localGraphUsed, localGraphSummaryLines } =
+    buildGroundedContext(index, req);
+  const graphMeta = localGraphUsed ? { localGraphUsed } : {};
 
   if (req.provider === 'retrieval') {
     return {
-      answer: buildRetrievalFallbackAnswer(citations, concepts, lang),
+      answer: buildRetrievalFallbackAnswer(citations, concepts, lang, localGraphSummaryLines),
       citations,
       concepts,
+      ...graphMeta,
       providerUsed: 'retrieval',
       modelUsed: 'BM25 + Ontology',
     };
@@ -276,8 +311,12 @@ export async function askNexusVault(index: NexusIndex, req: AskRequest): Promise
 
   const systemPrompt =
     lang === 'zh-Hant'
-      ? `你是 Nexus 個人知識庫的閱讀助手。請嚴格根據以下提供的「術語概念」與「筆記段落」回答使用者的問題，保持精簡清晰；若資料不足請明確說明，不要編造不存在於筆記中的事實。\n\n${contextPrompt || '(無檢索結果)'}`
-      : `You are the Nexus personal knowledge base assistant. Answer the user's question concisely using the provided Ontology Concepts and Note Sections below. If the notes do not cover something, say so clearly.\n\n${contextPrompt || '(No retrieved context)'}`;
+      ? localGraphUsed
+        ? `你是 Nexus 個人知識庫的閱讀助手。請嚴格根據以下提供的「局部知識圖譜」、「術語概念」與「筆記段落」回答使用者的問題，善用局部圖譜中的概念語意關係與相鄰筆記脈絡來解釋結構或推薦延伸閱讀，保持精簡清晰；若資料不足請明確說明，不要編造不存在於筆記或圖譜中的事實。\n\n${contextPrompt || '(無檢索結果)'}`
+        : `你是 Nexus 個人知識庫的閱讀助手。請嚴格根據以下提供的「術語概念」與「筆記段落」回答使用者的問題，保持精簡清晰；若資料不足請明確說明，不要編造不存在於筆記中的事實。\n\n${contextPrompt || '(無檢索結果)'}`
+      : localGraphUsed
+        ? `You are the Nexus personal knowledge base assistant. Answer the user's question concisely using the provided Local Knowledge Graph, Ontology Concepts, and Note Sections below. Use the concept relations and connected notes in the Local Knowledge Graph to explain structure or suggest follow-up notes, and if the provided context does not cover something, say so clearly without fabricating facts.\n\n${contextPrompt || '(No retrieved context)'}`
+        : `You are the Nexus personal knowledge base assistant. Answer the user's question concisely using the provided Ontology Concepts and Note Sections below. If the notes do not cover something, say so clearly.\n\n${contextPrompt || '(No retrieved context)'}`;
 
   const userContent = formatUserAskMessage(req.question, req.citedItems, lang);
 
@@ -307,15 +346,17 @@ export async function askNexusVault(index: NexusIndex, req: AskRequest): Promise
         answer: content,
         citations,
         concepts,
+        ...graphMeta,
         providerUsed: 'ollama',
         modelUsed: model,
       };
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
       return {
-        answer: buildRetrievalFallbackAnswer(citations, concepts, lang),
+        answer: buildRetrievalFallbackAnswer(citations, concepts, lang, localGraphSummaryLines),
         citations,
         concepts,
+        ...graphMeta,
         providerUsed: 'retrieval',
         modelUsed: 'BM25 + Ontology (fallback)',
         warning:
@@ -355,11 +396,14 @@ export async function askNexusVault(index: NexusIndex, req: AskRequest): Promise
         ? (data.content ?? []).filter((part) => part.type === 'text').map((part) => part.text ?? '').join('')
         : (data.candidates?.[0]?.content?.parts ?? []).filter((part) => !part.thought).map((part) => part.text ?? '').join('')).trim();
       if (!content) throw new Error('LLM API returned an empty response');
-      return { answer: content, citations, concepts, providerUsed: provider, modelUsed: model };
+      return { answer: content, citations, concepts, ...graphMeta, providerUsed: provider, modelUsed: model };
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
       return {
-        answer: buildRetrievalFallbackAnswer(citations, concepts, lang), citations, concepts,
+        answer: buildRetrievalFallbackAnswer(citations, concepts, lang, localGraphSummaryLines),
+        citations,
+        concepts,
+        ...graphMeta,
         providerUsed: 'retrieval', modelUsed: 'BM25 + Ontology (fallback)',
         warning: lang === 'zh-Hant' ? `呼叫 API 失敗（${reason}），已自動切換為離線檢索結果。` : `API call failed (${reason}); fell back to offline retrieval.`,
       };
@@ -372,9 +416,10 @@ export async function askNexusVault(index: NexusIndex, req: AskRequest): Promise
   const apiKey = req.apiKey?.trim() || process.env.OPENAI_API_KEY || '';
   if (!apiKey) {
     return {
-      answer: buildRetrievalFallbackAnswer(citations, concepts, lang),
+      answer: buildRetrievalFallbackAnswer(citations, concepts, lang, localGraphSummaryLines),
       citations,
       concepts,
+      ...graphMeta,
       providerUsed: 'retrieval',
       modelUsed: 'BM25 + Ontology (fallback)',
       warning:
@@ -406,15 +451,17 @@ export async function askNexusVault(index: NexusIndex, req: AskRequest): Promise
       answer: content,
       citations,
       concepts,
+      ...graphMeta,
       providerUsed: 'openai',
       modelUsed: model,
     };
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
     return {
-      answer: buildRetrievalFallbackAnswer(citations, concepts, lang),
+      answer: buildRetrievalFallbackAnswer(citations, concepts, lang, localGraphSummaryLines),
       citations,
       concepts,
+      ...graphMeta,
       providerUsed: 'retrieval',
       modelUsed: 'BM25 + Ontology (fallback)',
       warning:

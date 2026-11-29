@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { marked } from 'marked';
-import { Quote, RefreshCw, Send, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react';
+import { Network, Quote, RefreshCw, Send, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react';
 import { askVault, fetchOllamaModels } from '../api';
 import { UI_COPY, type UiLang } from '../i18n';
+import { extractLocalSubgraph } from '../../server/localGraph';
 import {
   formatUserAskMessage,
   type AskCitation,
@@ -11,7 +12,7 @@ import {
   type AskProvider,
   type AskScope,
 } from '../../server/ask';
-import type { IndexedDocument } from '../../server/types';
+import type { GraphEdge, GraphNode, IndexedDocument } from '../../server/types';
 
 export interface ChatTurn {
   id: string;
@@ -21,12 +22,15 @@ export interface ChatTurn {
   citedItems?: AskCitedQuestion[];
   citations?: AskCitation[];
   concepts?: AskConceptRef[];
+  localGraphUsed?: { nodeCount: number; edgeCount: number };
   meta?: string;
   warning?: string;
 }
 
 interface AskPanelProps {
   doc: IndexedDocument;
+  graphNodes: GraphNode[];
+  graphEdges: GraphEdge[];
   lang: UiLang;
   messages: ChatTurn[];
   pendingCites: AskCitedQuestion[];
@@ -40,6 +44,7 @@ interface AskPanelProps {
 
 interface AskConfig {
   provider: AskProvider;
+  includeLocalGraph: boolean;
   ollamaUrl: string;
   ollamaModel: string;
   openaiUrl: string;
@@ -55,6 +60,7 @@ interface AskConfig {
 
 const DEFAULT_CONFIG: AskConfig = {
   provider: 'retrieval',
+  includeLocalGraph: false,
   ollamaUrl: 'http://localhost:11434',
   ollamaModel: 'qwen2.5:7b',
   openaiUrl: 'https://api.openai.com/v1',
@@ -80,6 +86,8 @@ function loadConfig(): AskConfig {
 
 export function AskPanel({
   doc,
+  graphNodes,
+  graphEdges,
   lang,
   messages,
   pendingCites,
@@ -99,6 +107,13 @@ export function AskPanel({
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const localGraphStats = useMemo(
+    () => extractLocalSubgraph(graphNodes, graphEdges, doc.id, { includeMentions: true }),
+    [graphNodes, graphEdges, doc.id],
+  );
+  const hasLocalGraph = localGraphStats.nodes.length > 1;
+  const includeLocalGraphActive = Boolean(config.includeLocalGraph) && hasLocalGraph;
 
   useEffect(() => {
     window.localStorage.setItem('nexus-ask-config', JSON.stringify(config));
@@ -172,6 +187,7 @@ export function AskPanel({
         scope,
         docId: doc.id,
         category: doc.categoryPath[0],
+        includeLocalGraph: includeLocalGraphActive,
         provider: config.provider,
         baseUrl:
           config.provider === 'ollama'
@@ -198,6 +214,7 @@ export function AskPanel({
           content: res.answer,
           citations: res.citations,
           concepts: res.concepts,
+          localGraphUsed: res.localGraphUsed,
           meta: res.modelUsed,
           warning: res.warning,
         },
@@ -271,6 +288,27 @@ export function AskPanel({
             <SlidersHorizontal size={15} />
           </button>
         </div>
+      </div>
+
+      <div className="ask-local-graph-row">
+        <button
+          type="button"
+          className={`ask-graph-toggle ${includeLocalGraphActive ? 'active' : ''}`}
+          aria-pressed={includeLocalGraphActive}
+          disabled={!hasLocalGraph}
+          title={hasLocalGraph ? t.askLocalGraphHint : t.askLocalGraphEmptyHint}
+          onClick={() =>
+            setConfig((prev) => ({ ...prev, includeLocalGraph: !prev.includeLocalGraph }))
+          }
+        >
+          <Network size={12} />
+          <span>{t.askLocalGraphToggle}</span>
+          {hasLocalGraph && (
+            <span className="ask-graph-toggle-count">
+              {localGraphStats.nodes.length} · {localGraphStats.edges.length}
+            </span>
+          )}
+        </button>
       </div>
 
       {messages.length > 0 && (
@@ -465,7 +503,20 @@ export function AskPanel({
                       </div>
                     </div>
                   )}
-                  {msg.meta && <div className="ask-meta-tag">{msg.meta}</div>}
+                  {(msg.localGraphUsed || msg.meta) && (
+                    <div className="ask-meta-row">
+                      {msg.localGraphUsed && (
+                        <span className="ask-graph-used-badge">
+                          <Network size={10} />
+                          {t.askLocalGraphBadge(
+                            msg.localGraphUsed.nodeCount,
+                            msg.localGraphUsed.edgeCount,
+                          )}
+                        </span>
+                      )}
+                      {msg.meta && <span className="ask-meta-tag">{msg.meta}</span>}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

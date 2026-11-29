@@ -87,3 +87,13 @@ cd app && npm run index
 
 - While running `npm run dev` on `http://localhost:4321`, the local API re-indexes on demand — simply reload the page (or save in the Reader) to see your new nodes and edges immediately.
 - If `npm run index` prints any warning (e.g., an unknown `concept.*` ID or typo), fix it before committing to Git.
+
+---
+
+## Keeping the Graph Readable (Specificity & Hierarchy Hygiene)
+
+As your vault grows, attaching too many notes directly to broad top-level concepts turns the graph into dense starbursts. Keep the graph legible with three habits:
+
+- **Attach source notes to the most specific concept**: Link individual paper or article notes to their concrete method, architecture, or sub-task rather than a broad umbrella concept. Reserve direct umbrella links for topic syntheses (`type: synthesis`) and cross-paradigm surveys.
+- **Prefer directional relations over `relates_to`**: Connect child concepts upward with `is_a`, `part_of`, `depends_on`, `enables`, `solves`, `used_in`, or `contrasts_with`. Nexus's **Backbone** view uses weighted shortest paths (`<= 2.0`) over the concept graph to automatically dim redundant shortcuts — directional hierarchy edges let that pruning keep clusters clean.
+- **Audit dense hubs periodically**: When a single concept collects more than 6–8 source notes, check whether existing mid-level concepts already fit or whether 2–4 reusable sub-concepts should be carved out, and anchor any notes that still have `concepts: []`.

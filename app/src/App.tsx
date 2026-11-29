@@ -25,7 +25,7 @@ import { DocumentReader } from './components/DocumentReader';
 import { RightPanel, type RightTab } from './components/RightPanel';
 import type { ChatTurn } from './components/AskPanel';
 import type { AskCitedQuestion } from '../server/ask';
-import { KnowledgeGraph } from './components/KnowledgeGraph';
+import { KnowledgeGraph, type GraphMode } from './components/KnowledgeGraph';
 import { OntologyBrowser } from './components/OntologyBrowser';
 import { RawInboxView } from './components/RawInboxView';
 import { CommandPalette } from './components/CommandPalette';
@@ -64,6 +64,10 @@ export function App() {
   const [activeVaultPath, setActiveVaultPath] = useState<string>('');
   const [rightTab, setRightTab] = useState<RightTab>('comments');
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const [graphModeRequest, setGraphModeRequest] = useState<{
+    mode: GraphMode;
+    seq: number;
+  } | null>(null);
   const [askMessages, setAskMessages] = useState<ChatTurn[]>([]);
   const [pendingAskCites, setPendingAskCites] = useState<AskCitedQuestion[]>([]);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -409,6 +413,7 @@ export function App() {
           nodes={index.graph.nodes}
           edges={index.graph.edges}
           activeDocId={activeDoc?.id ?? null}
+          modeRequest={graphModeRequest}
           theme={theme}
           lang={lang}
           conceptsMap={conceptsMap}
@@ -460,6 +465,7 @@ export function App() {
       {showRightPanel && activeDoc && (
         <RightPanel
           doc={activeDoc}
+          theme={theme}
           lang={lang}
           activeTab={rightTab}
           activeCommentId={activeCommentId}
@@ -467,6 +473,8 @@ export function App() {
           conceptsMap={conceptsMap}
           conceptTopDocs={index.conceptTopDocs}
           docsMap={docsMap}
+          graphNodes={index.graph.nodes}
+          graphEdges={index.graph.edges}
           askMessages={askMessages}
           pendingAskCites={pendingAskCites}
           onChangeTab={setRightTab}
@@ -480,6 +488,10 @@ export function App() {
           onSaveNotes={handleSaveNotes}
           onInspectConcept={handleInspectConcept}
           onSelectDoc={handleSelectDoc}
+          onOpenLocalGraph={() => {
+            setGraphModeRequest((prev) => ({ mode: 'local', seq: (prev?.seq ?? 0) + 1 }));
+            setActiveView('graph');
+          }}
           onNotify={showToast}
         />
       )}

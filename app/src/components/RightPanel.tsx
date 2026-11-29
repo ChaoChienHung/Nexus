@@ -18,9 +18,12 @@ import {
   type UiLang,
 } from '../i18n';
 import { AskPanel, type ChatTurn } from './AskPanel';
+import { LocalKnowledgeGraph } from './LocalKnowledgeGraph';
 import type { AskCitedQuestion } from '../../server/ask';
 import type {
   ConceptRankedDoc,
+  GraphEdge,
+  GraphNode,
   IndexedDocument,
   OntologyConcept,
   SentenceComment,
@@ -30,6 +33,7 @@ export type RightTab = 'comments' | 'notes' | 'concept' | 'ask';
 
 interface RightPanelProps {
   doc: IndexedDocument;
+  theme: 'light' | 'dark';
   lang: UiLang;
   activeTab: RightTab;
   activeCommentId: string | null;
@@ -37,6 +41,8 @@ interface RightPanelProps {
   conceptsMap: Map<string, OntologyConcept>;
   conceptTopDocs: Record<string, ConceptRankedDoc[]>;
   docsMap: Map<string, IndexedDocument>;
+  graphNodes: GraphNode[];
+  graphEdges: GraphEdge[];
   askMessages: ChatTurn[];
   pendingAskCites: AskCitedQuestion[];
   onChangeTab: (tab: RightTab) => void;
@@ -50,11 +56,13 @@ interface RightPanelProps {
   onSaveNotes: (notes: string) => Promise<void>;
   onInspectConcept: (conceptId: string | null) => void;
   onSelectDoc: (docId: string, section?: string) => void;
+  onOpenLocalGraph: () => void;
   onNotify: (message: string) => void;
 }
 
 export function RightPanel({
   doc,
+  theme,
   lang,
   activeTab,
   activeCommentId,
@@ -62,6 +70,8 @@ export function RightPanel({
   conceptsMap,
   conceptTopDocs,
   docsMap,
+  graphNodes,
+  graphEdges,
   askMessages,
   pendingAskCites,
   onChangeTab,
@@ -75,6 +85,7 @@ export function RightPanel({
   onSaveNotes,
   onInspectConcept,
   onSelectDoc,
+  onOpenLocalGraph,
   onNotify,
 }: RightPanelProps) {
   const t = UI_COPY[lang];
@@ -267,6 +278,20 @@ export function RightPanel({
 
         {activeTab === 'concept' && (
           <>
+            <LocalKnowledgeGraph
+              doc={doc}
+              nodes={graphNodes}
+              edges={graphEdges}
+              theme={theme}
+              lang={lang}
+              activeConceptId={activeConcept?.concept_id ?? null}
+              conceptsMap={conceptsMap}
+              docsMap={docsMap}
+              onInspectConcept={onInspectConcept}
+              onSelectDoc={(targetDocId) => onSelectDoc(targetDocId)}
+              onOpenFullLocalGraph={onOpenLocalGraph}
+            />
+
             {!activeConcept ? (
               docTermIds.length === 0 ? (
                 <div className="panel-empty">{t.noLinkedTerms}</div>
@@ -355,6 +380,8 @@ export function RightPanel({
         {activeTab === 'ask' && (
           <AskPanel
             doc={doc}
+            graphNodes={graphNodes}
+            graphEdges={graphEdges}
             lang={lang}
             messages={askMessages}
             pendingCites={pendingAskCites}

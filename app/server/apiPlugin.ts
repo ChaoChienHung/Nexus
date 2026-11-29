@@ -227,6 +227,7 @@ export function nexusApiPlugin(options: NexusApiPluginOptions): Plugin {
               scope: payload.scope ?? 'vault',
               docId: payload.docId,
               category: payload.category,
+              includeLocalGraph: Boolean(payload.includeLocalGraph),
               provider: payload.provider ?? 'retrieval',
               baseUrl: payload.baseUrl,
               apiKey: payload.apiKey,
