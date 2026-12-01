@@ -12,6 +12,10 @@
   6. **Knowledge Graph Weighted Streaming Edge Pruning** (`app/server/graphPruning.ts`, `app/server/indexer.ts`, `app/server/types.ts`, `app/src/components/KnowledgeGraph.tsx`, `docs/architecture/graph-pruning.md`): annotates transitive/capped `doc → concept` edges as `redundant: true` using BM25-ordered greedy streaming selection over the weighted Concept subgraph (strong `1.0`, weak `1.5`, threshold `2.0`, max `6` concept anchors / `12` total per doc) while keeping SSOT intact; Knowledge Graph defaults to Pruned Backbone with a one-click toggle to show all edges.
 - Verification: `cd app && npm run typecheck && npm test && npm run index && npm run build` all exited 0 (8 test files, 38/38 tests passing; Nexus-Vault pruned 41/78 redundant `doc → concept` edges).
 
+## Recent documentation update
+
+- Updated `docs/guides/writing-philosophy.md` to balance independent source-based organization, substantive detail, coherent progression and flexible formats. The corresponding Nexus-Vault guide is in `docs/writing-philosophy.md` in the vault repository.
+
 ## In-progress work
 
 Ask Vault now supports OpenAI-compatible, Anthropic and Gemini APIs, with editable model IDs. Mock tests and app checks passed; no live keys tested. User-requested research/create/enrich UI remains unimplemented and is tracked in TODO. Nexus-Vault paper compilation remains in progress; see its WIKI.md. The provider changes and vault progress were committed and pushed. The research UI is still unimplemented.

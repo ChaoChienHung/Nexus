@@ -12,9 +12,9 @@ Nexus notes are written to be **absorbed quickly, recalled easily, and refined o
 - Prefer short paragraphs, clear subheadings, and structured lists over walls of text.
 
 ### 2. Progressive Zoom-In: Abstract First, Details Second
-Always move from **high-level intuition** down to **minor details**, not the other way around:
+A useful default is to move from **high-level intuition** toward the details; adapt the order to the subject:
 1. **Start at the abstract level**: What problem does this solve? What is the overarching shape or big direction?
-2. **Bridge with an analogy**: Map the unfamiliar idea onto something already intuitive.
+2. **Use an analogy when helpful**: Map the unfamiliar idea onto something already intuitive.
 3. **Unfold into details**: Only after the mental model clicks, expand into formulas, mechanics, trade-offs, and implementation specifics.
 
 ### 3. Imperfect Analogies Are a Feature, Not a Bug
@@ -23,7 +23,7 @@ Always move from **high-level intuition** down to **minor details**, not the oth
 - **Just-in-time refinement**: Subtle differences and edge cases are much easier to internalize *when you actually encounter them* in practice. Learning the big direction first and calibrating the fine differences later yields much higher learning efficiency than trying to memorize every caveat upfront.
 
 ### 4. Synthesize Without Loss: Organize, Never Over-Compress (`raw/` → `wiki/`)
-- **Goal: highly detailed, lossless synthesis** — *ensure that no data is condensed away and no meaningful information is lost.*
+- **Goal: detailed, faithful synthesis** — preserve substantive information without reproducing the source wholesale.
 - **Organization (統整), not lossy compression (壓縮)**: When compiling a new source from `raw/` into `wiki/`, retain **all** substantive details, knowledge points, mechanisms, numbers, formulas, examples, trade-offs, and nuances from the original material.
 - **Scannable ≠ shallow**: Keeping paragraphs short (Principle 1) and leading with the big picture (Principle 2) is about *layering and readability*, never an excuse to summarize away detail. Instead of condensing dense content into vague high-level bullets, break it down into well-structured subheadings, short paragraphs, lists, or comparison tables so every detail stays intact and easy to read.
 - **Split rather than shrink**: If a single `raw/` artifact is too rich for one note, split it into multiple focused Document Bundles linked via `related_docs` / `[[doc.*]]` rather than compressing everything into a superficial overview.
@@ -37,10 +37,32 @@ Always move from **high-level intuition** down to **minor details**, not the oth
 
 ## Recommended Note Blueprint
 
-When writing or compiling a new note in `knowledge/wiki/` (especially from `raw/`), aim for this flow — making sure every substantive detail from the source lands in the right layer rather than being dropped:
+When writing or compiling a new note in `knowledge/wiki/` (especially from `raw/`), consider the following optional flow, using lists, tables or other formats whenever they fit the material:
 
 1. **The Big Picture (1 short paragraph)**: What it is and why it matters.
 2. **Intuition / Analogy**: A concrete, relatable analogy to anchor the mental model (even if approximate).
 3. **How It Actually Works (Complete Details)**: Full, lossless breakdown of every mechanism, data point, formula, example, and step in short, digestible paragraphs, subheadings, or lists.
 4. **Nuances, Caveats & Calibration**: Edge cases, trade-offs, limitations, and places where the rough analogy breaks down (both from the original source and added over time).
 5. **`## 備註`**: Open questions, next topics to connect, and personal takeaways.
+
+## Balanced source-based writing
+
+A useful knowledge note is an independently organized explanation of its sources. It should preserve substantive knowledge without reproducing the source's wording or merely replacing a detailed source with a thin abstract. It should also give readers a coherent path through that knowledge. Use these four principles together:
+
+1. **Reorganize in your own words.** Identify the source's problem, claims, evidence and limits, then explain their relationships in the structure most useful to the reader. Do not reproduce the source's sequence, paragraphs or tables mechanically just to increase length. Attribute claims and link the exact source; identify direct quotations and use them sparingly. Never fabricate missing steps, results or references.
+2. **Preserve meaningful information.** Include the details a reader needs to understand, evaluate and apply the work: key definitions, assumptions, mechanisms, derivations, experimental setups, numerical results, baselines, examples, trade-offs and limitations. A concise overview can lead the note, but it must not replace these details. If the source leaves something unspecified or inaccessible, say so. When a source is large, organize its important detail into sections or linked notes instead of reducing it to vague statements.
+3. **Make the knowledge continuous.** Each section should answer a natural next question and supply the background needed by the next one. A useful default is problem and context → intuition → mechanism and derivation → example or experiment → interpretation and limits, adjusted to the source. Explain why a formula, example, table or result matters before moving on. Distinguish source claims from your own inference and show when results rely on specific conditions. Avoid a disconnected sequence of facts or repeated tables without interpretation.
+4. **Choose the form that fits the material.** A note does not need to read as a continuous article. Lists, numbered steps, short paragraphs, tables, diagrams and equations are all welcome, alone or in combination. Use lists for parallel points or procedures; introduce their context and connect items where needed so that the note still has a clear line of reasoning. Tables should define what is compared and preserve units, metrics and experimental conditions.
+
+### Practical review
+
+Before finishing a note, compare it with the direct source and check:
+
+- Can a reader explain the problem, the mechanism and why the evidence supports the stated conclusion?
+- Are important formulas, experimental settings, comparative results, examples and caveats retained, with citations near claims?
+- Is the note expressed and structured independently, with direct quotations clearly attributed and limited?
+- Does each section prepare for the next, including short explanations around lists and tables?
+- Are missing, uncertain or source-inaccessible details explicitly marked, rather than guessed or hidden?
+- Are the source language convention, existing `## 備註`, unresolved comments, IDs, links and references preserved?
+
+The format and amount of detail should follow the source and the reader's task. A short source may legitimately produce a short note; do not invent facts or add filler to reach a target length. A long paper may need multiple linked sections or documents. A source note follows its direct source's language unless the owner requests otherwise; mixed-source syntheses should use a language appropriate to their readership.
