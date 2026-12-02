@@ -71,7 +71,7 @@ Write standard GitHub-Flavored Markdown (GFM).
 
 ## 3. Add New Concepts (If Needed)
 
-- If your note introduces a concept not yet in `knowledge/data/ontology/concepts.json`, see [updating-knowledge-graph.md](./updating-knowledge-graph.md).
+- If your note introduces a concept not yet in `knowledge/data/ontology/concepts.json`, see [updating-knowledge-graph-workflow.md](./updating-knowledge-graph-workflow.md).
 - For external links or citations, write standard Markdown links directly inside `index.md` so each note remains self-contained in plain text.
 
 ---

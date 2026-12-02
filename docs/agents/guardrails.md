@@ -8,7 +8,7 @@ Keep tone, writing philosophy, and exploratory guidance in Markdown prose; enfor
 
 | Layer | Purpose | Where it lives in Nexus |
 | --- | --- | --- |
-| **Soft Rules (Prose)** | Writing mindset, note quality, collaboration pacing, review checklists | `AGENTS.md`, `docs/guides/writing-philosophy.md`, `docs/guides/create-note.md` |
+| **Soft Rules (Prose)** | Writing mindset, note quality, collaboration pacing, review checklists | `AGENTS.md`, `docs/guide/writing-philosophy-guide.md`, `docs/workflows/create-note-workflow.md` |
 | **Hard Guardrails (Deterministic)** | Catch TypeScript regressions, round-trip corruption, broken links, and private/public boundary leaks | `cd app && npm run typecheck`, `cd app && npm test`, `cd app && npm run index`, `cd app && npm run build`, `app/.env.local` (`NEXUS_KNOWLEDGE_DIR`) |
 
 ## Non-Negotiable Boundaries

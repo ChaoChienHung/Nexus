@@ -38,6 +38,14 @@ Nexus organizes personal knowledge around **two connected layers** — all store
 - **Instant Global Search (`Cmd+K`)**: Fuzzy-search across all documents (at any folder depth) and terminology from anywhere in the app.
 - **Review Tracking & Composable Mentorion Integration**: Track personal review progress per note (`review: fresh | reviewed`) with one-click toggling and sidebar filtering; optionally compose with a running [Mentorion](../Mentorion) instance (auto-discovered via `~/.mentorion/runtime.json` or `MENTORION_API_URL`) for spaced repetition, active recall quizzes, and automatic sync.
 
+## Quick start
+
+1. Install Node.js and npm.
+2. Run `cd app && npm install && npm run dev`.
+3. Open `http://localhost:4321` in your browser.
+
+The built-in sample `knowledge/` dataset loads by default; to use your own private notes instead, see [Private knowledge vault](#private-knowledge-vault).
+
 ## Terminology
 
 - **Document (Note)**: A Markdown (`.md`) file representing a knowledge write-up or topic, linking to Ontology concepts and related notes, with optional in-Reader editing, sentence comments, and a notes/marginalia area.
@@ -67,115 +75,88 @@ Nexus organizes personal knowledge around **two connected layers** — all store
 
 ## Repository Map
 
-- Root documentation (`README.md`, `AGENTS.md`, `TODO.md`, `HANDOFF.md`, `REVIEW.md`): Project overview, agent invariants, task backlog, session handoff, and human review queue.
-- Agent engineering (`docs/agents/`): Tool-agnostic agent workflows, soft-rule vs. hard-guardrail boundaries, provenance/failure logs, and Eval-first automation checklists.
-- Specifications (`docs/specs/`): Data schemas for `.md` Document Bundles, Ontology JSON, sentence comments, and Knowledge Graph contracts.
-- Knowledge content (`knowledge/`): Compiled SSOT with depth-agnostic `.md` Document Bundles (`knowledge/wiki/`, using professional Title Case category folders) and `.json` Ontology metadata (`knowledge/data/ontology/concepts.json`), plus optional `raw/` (unorganized raw sources, AI read-only) and `outputs/` (AI reports/analyses) folders.
-- Reader application (`app/`): Node.js + TypeScript (Vite + React) `localhost` Reader/Editor UI, local file read/write API, interactive Knowledge Graph, Ontology Browser, `Cmd+K` search, and recursive Indexer.
-- Generated outputs (`app/.generated/`, `app/dist/`): Auto-generated index JSON and build bundles (gitignored; never edited by hand).
-
-## Quick start
-
-```bash
-cd app
-npm install
-npm run dev
-```
-
-Open `http://localhost:4321` in your browser.
-
-Common commands (run inside `app/`):
-- `npm run dev` — Launch the `localhost` Reader & Editor with live local file read/write API.
-- `npm run index` — Run the recursive Indexer and validate Ontology & Document links.
-- `npm test` — Run Markdown round-trip and Indexer regression tests.
-- `npm run typecheck` — Type-check server and frontend TypeScript.
-- `npm run build` — Build the production frontend bundle.
-
-### Using a Separate Private Knowledge Vault (Open-Source Engine + Private Notes)
-
-To keep this `Nexus` repo public while storing your real personal notes in a separate **Private GitHub repo** (e.g., `Nexus-Vault`), follow the layout and workflow below:
-
-#### 1. Required Private Vault Structure (`Nexus-Vault/`)
+Shared folder-level map for readers and agents. Describe directory responsibilities rather than listing every file; update only when a directory's role changes.
 
 ```text
-Nexus-Vault/
-├── .gitignore                          # Ignore .DS_Store and temporary files
-├── raw/                                # Unorganized raw materials (PDFs, clippings, transcripts; AI read-only)
-├── wiki/                               # Compiled SSOT: depth-agnostic category tree + Document Bundles
-│   └── <Category/...>/<doc-slug>/
-│       ├── index.md                    # Frontmatter (id, title, status, concepts, ...), body, and ## 備註
-│       ├── comments.json               # Optional sentence-level comments
-│       └── <asset.*>                   # Optional local images or attachments
-├── outputs/                            # AI-generated reports, analyses, and review logs
-└── data/
-    └── ontology/
-        └── concepts.json               # Canonical Ontology concepts & directional relations
+Nexus/
+├── knowledge/                 # Public demo SSOT (sample dataset only; real notes live in a private vault)
+│   ├── wiki/                  # Depth-agnostic .md Document Bundles (Title Case category folders)
+│   ├── data/ontology/         # concepts.json: canonical Ontology concepts & relations
+│   ├── raw/                   # Optional unorganized raw sources (AI read-only)
+│   └── outputs/               # Optional AI reports & analyses
+│
+├── app/                       # Node.js + TypeScript (Vite + React) Reader/Editor, local read/write API,
+│   │                          #   Knowledge Graph, Ontology Browser, Cmd+K search, recursive Indexer
+│   ├── server/                # Indexer, ranking, graph pruning, query CLI, Ask, local API, integrations
+│   ├── src/                   # React Reader UI
+│   ├── .generated/            # Generated index JSON (gitignored; never edited by hand)
+│   └── dist/                  # Production build bundle (gitignored)
+│
+├── docs/                      # specs/, workflows/, guide/, design/, tech/, agents/
+│   ├── agents/                # Portable agent pack: guardrails, provenance/failure log, Evals, workflows
+│   └── README.md              # docs/ classification, placement rules, and feature navigation
+│
+├── AGENTS.md                  # Root agent instructions and repo-wide invariants
+├── HANDOFF.md                 # Latest stopping point for agent handoff
+├── TODO.md                    # Unfinished and long-term tasks
+├── REVIEW.md                  # Completed work awaiting human review
+└── README.md                  # Project entry point and everyday workflow
 ```
 
-#### 2. Create Your Private Vault Repository
+## Everyday workflow
 
-Create a sibling repository next to `Nexus/` (e.g. `Projects/Nexus` and `Projects/Nexus-Vault`):
+1. Edit `.md` documents or `concepts.json` (either in your IDE or directly in the `localhost` Reader).
+2. Run the indexer / validation check (`cd app && npm run index`, or automatically triggered on local save in dev mode).
+3. Run `cd app && npm test` when changing `app/` code.
+4. Inspect the updated document, annotations, and Knowledge Graph in the Reader, and commit clean plain-text diffs to Git.
+
+### Common commands
+
+Run inside `app/`:
 
 ```bash
-mkdir -p ../Nexus-Vault/{raw,wiki,outputs,data/ontology}
-echo '{"concepts": []}' > ../Nexus-Vault/data/ontology/concepts.json
-echo '.DS_Store' > ../Nexus-Vault/.gitignore
-
-cd ../Nexus-Vault
-git init -b main
-git add . && git commit -m "chore: initialize Nexus-Vault"
-# Connect to your private GitHub repository
-git remote add origin https://github.com/<your-username>/Nexus-Vault.git
-git push -u origin main
+npm run dev        # Launch the localhost Reader & Editor with live local file read/write API
+npm run index      # Run the recursive Indexer and validate Ontology & Document links
+npm test           # Run Markdown round-trip and Indexer regression tests
+npm run typecheck  # Type-check server and frontend TypeScript
+npm run build      # Build the production frontend bundle
+npm run query      # Agent Knowledge Graph query CLI
 ```
 
-#### 3. Integrate `Nexus` with `Nexus-Vault`
+For full procedures, see `docs/workflows/` (creating a note, updating the index, updating the Knowledge Graph) via `docs/README.md`.
 
-1. Copy `Nexus/app/.env.example` to `Nexus/app/.env.local` (already gitignored).
-2. Point `NEXUS_KNOWLEDGE_DIR` to your local private vault folder (relative to `Nexus/app/` or absolute path):
+### Private knowledge vault
+
+To keep this `Nexus` repo public while storing your real personal notes in a separate **Private GitHub repo** (e.g., `Nexus-Vault`, a sibling folder with `raw/`, `wiki/`, `outputs/`, and `data/ontology/concepts.json`), copy `app/.env.example` to `app/.env.local` (already gitignored) and point `NEXUS_KNOWLEDGE_DIR` at the vault (relative to `Nexus/app/` or absolute):
 
 ```env
 NEXUS_KNOWLEDGE_DIR=../../Nexus-Vault
 ```
 
-#### 4. Day-to-Day Operation & Sync Workflow
+The Reader and Indexer then read and write the vault directly, and you commit notes inside the vault repo. Vault layout, setup commands, daily sync, and optional read-only composition with [Mentorion](../Mentorion): `docs/workflows/private-vault-setup-workflow.md`.
 
-- **Run Reader & Indexer**: Start `cd Nexus/app && npm run dev` and open `http://localhost:4321`. All reads, in-Reader Markdown edits (`Cmd+S`), `## 備註` updates, `comments.json`, and `npm run index` runs operate **directly against `Nexus-Vault/`**, while `Nexus` stays clean with its built-in sample `knowledge/` dataset.
-- **Version & Backup**: Commit and push your knowledge changes inside `Nexus-Vault/` as a normal Git repository:
+## Documentation ownership
 
-```bash
-cd ../Nexus-Vault
-git add .
-git commit -m "docs: add new study notes"
-git push origin main
-```
+This is the only full map of which file owns what; other files link here in one line instead of copying it. `docs/` internal classification lives in `docs/README.md`.
 
-- **Optional Composition with Mentorion**: If you also run [Mentorion](../Mentorion) (paired with its own private `Mentorion-Vault`), point Mentorion's Schema Source (`nexus.json`) to `Nexus-Vault/` in **Read-Only** mode — Nexus owns your Markdown notes & Knowledge Graph, while Mentorion owns SM-2 schedules, review logs, and centralized quizzes.
+- **Project and documentation entry points**
+  - `README.md`: Shared entry point (overview, quick start, terminology, repository map, everyday workflow, this map).
+  - `docs/README.md`: `docs/` classification, placement rules, and feature-to-doc navigation.
+  - `knowledge/README.md`: What the public sample dataset contains.
 
-For advanced details, see `docs/guides/private-vault-setup.md`.
+- **Agent guidance and detailed docs**
+  - `AGENTS.md`: Agent essentials, repo-wide invariants, and entry points.
+  - `docs/agents/`: Portable agent pack (guardrails, provenance, Evals, workflows).
+  - `docs/specs/`: Exact data schema and graph pruning algorithm.
+  - `docs/workflows/`: Step-by-step procedures (create a note, update the index or Knowledge Graph, private vault setup).
+  - `docs/guide/`: Judgment guides (writing philosophy, agent query CLI & skill).
+  - `docs/design/`: Design rationale (composable local-first suite) and confirmed product & architecture decisions.
+  - `docs/tech/`: Tech stack and current implementation (ranking, indexing, anchoring).
 
-## Make one change
-
-1. Edit `.md` documents or `concepts.json` (either in your IDE or directly in the `localhost` Reader).
-2. Run the indexer / validation check (`cd app && npm run index`, or automatically triggered on local save in dev mode).
-3. Inspect the updated document, annotations, and Knowledge Graph in the Reader, and commit clean plain-text diffs to Git.
-
-## More detail
-
-- Invariants: `AGENTS.md`
-- Agent engineering (`docs/agents/`): `guardrails.md`, `provenance.md`, `evals.md`, `workflows.md`
-- Data schema: `docs/specs/data-schema.md`
-- Technical architecture:
-  - Composable local-first suite design philosophy: `docs/architecture/composable-suite.md`
-  - BM25 ranking, indexer, DOM anchoring: `docs/architecture/ranking-and-indexing.md`
-- Guides:
-  - Note-writing philosophy & mindset: `docs/guides/writing-philosophy.md`
-  - Public engine + private vault setup: `docs/guides/private-vault-setup.md`
-  - Creating a note: `docs/guides/create-note.md`
-  - Updating & validating the index: `docs/guides/updating-index.md`
-  - Updating the Knowledge Graph: `docs/guides/updating-knowledge-graph.md`
-
-- Agent handoff: `HANDOFF.md` for the latest stopping point; `TODO.md` for unfinished and long-term work; `REVIEW.md` for completed work awaiting review.
+- **Work tracking**
+  - `HANDOFF.md`: Latest stopping point.
+  - `TODO.md`: Unfinished and long-term tasks.
+  - `REVIEW.md`: Completed work awaiting human review.
 
 ## Generative AI Acknowledgment
 

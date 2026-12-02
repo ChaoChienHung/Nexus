@@ -1,6 +1,6 @@
 # AGENTS
 
-Root instructions and **repo-wide non-regression invariants** for **Nexus** (Node.js / TypeScript + React/Vite local-first knowledge reader, editor, indexer, and graph engine). Shared terminology, repository map, and setup live in `README.md`.
+Root instructions and **repo-wide non-regression invariants** for **Nexus** (Node.js / TypeScript + React/Vite local-first knowledge reader, editor, indexer, and graph engine). Shared terminology, repository map, everyday workflow, and the only full documentation-ownership map live in `README.md`; `docs/` classification and feature-to-doc routes live in `docs/README.md`.
 
 ## Commands
 
@@ -17,10 +17,11 @@ cd app && npm run build       # Production client/server build
 
 ### Always
 
-- Read `README.md` (`Terminology` and `Repository Map`) before editing; check `HANDOFF.md` and `git status --short` when resuming work, and inspect `app/package.json` before adding libraries.
-- Read the matching subsystem contract in the routing table below before editing schemas, indexers, UI, or composable integrations; reuse existing components, clients, and design tokens.
+- Read `README.md` (Terminology, Repository Map, and Documentation ownership) and `docs/README.md` (feature navigation) before editing; check `HANDOFF.md` and `git status --short` when resuming work, and inspect `app/package.json` before adding libraries.
+- Read the matching subsystem contract (routed from `docs/README.md`) before editing schemas, indexers, UI, or composable integrations; reuse existing components, clients, and design tokens.
 - Keep documentation coherent as a whole, follow plain portable Markdown rules (blank line when exiting nested bullets to top-level), and verify both desktop and mobile viewports for UI changes.
-- Review your diff, relevant checks, generated files, and user-visible behavior before concluding; update `HANDOFF.md` (`<= 2,000` tokens, hard limit `6 KiB UTF-8`) without copying backlog from `TODO.md`.
+- Review your diff, relevant checks, generated files, and user-visible behavior before concluding; report what was verified and what was not.
+- Update `HANDOFF.md` when in-progress state changes or when no work remains (`<= 2,000` tokens, hard limit `6 KiB UTF-8`) without copying backlog from `TODO.md`.
 
 ### Ask first
 
@@ -34,17 +35,19 @@ cd app && npm run build       # Production client/server build
 - Hand-edit generated outputs (`.generated/nexus-index.json`), maintain a second manual `INDEX.md`, or hard-code duplicated concept definitions / manual graph edges.
 - Treat unassigned items in `TODO.md` or `REVIEW.md` as active work to resume.
 
-## On-demand subsystem contracts
+## Documentation & Skills
 
-Delegate subsystem schemas, architecture specs, and operational guides so this root prompt stays compact:
+Delegate detailed rules to focused files so this root prompt stays compact.
 
-| Subsystem | Scope | Contract |
-| --- | --- | --- |
-| Data Schema | Document, ontology & index JSON/frontmatter schemas | `docs/specs/data-schema.md` |
-| Composable Suite | Nexus + Mentorion integration boundary | `docs/architecture/composable-suite.md` |
-| Retrieval & Graph | Ranking, BM25 retrieval & Knowledge Graph pruning | `docs/architecture/ranking-and-indexing.md`, `docs/architecture/graph-pruning.md` |
-| Guides | Note authoring, writing philosophy & graph/index CLI | `docs/guides/` (`create-note.md`, `writing-philosophy.md`, `updating-index.md`, `updating-knowledge-graph.md`, `private-vault-setup.md`, `agent-query-cli.md`) |
-| Agent Engineering | Guardrails, provenance, evals & workflows | `docs/agents/` (`guardrails.md`, `provenance.md`, `evals.md`, `workflows.md`) |
+`docs/` contains:
+
+- Exact schemas and algorithms (`specs/`)
+- Repo-specific step-by-step procedures (`workflows/`) and judgment guides (`guide/`)
+- Design rationale (`design/`), implementation notes (`tech/`), and the portable agent pack (`agents/`)
+
+Use `docs/README.md` to find the subsystem contract (data schema, composable suite, retrieval & graph, note authoring, agent engineering) before editing.
+
+This repo has no `skills/` folder. The portable `nexus-query` Global Skill template lives in `docs/guide/agent-query-cli-guide.md` and is installed outside the repo.
 
 ## Repo-wide non-regression invariants
 
@@ -56,4 +59,4 @@ Delegate subsystem schemas, architecture specs, and operational guides so this r
 ## Engineering discipline & tracking
 
 - **Turn repeated mistakes into executable constraints**: Reproduce recurring bugs or review findings, tighten the module/schema boundary where feasible, and write regression tests before fixing high-risk writers or indexers.
-- **Documentation ownership**: Keep `README.md` for humans and repository map (update only when folder responsibility changes), `AGENTS.md` + `docs/` for contracts and invariants, `HANDOFF.md` for the latest stopping point, `TODO.md` for unfinished tasks, and `REVIEW.md` for completed work awaiting review.
+- **Documentation ownership**: `README.md` (Documentation ownership) is the only full map of which file owns what; elsewhere, link to it in one line. Do not duplicate file-by-file maps or backlogs; update `docs/README.md` when routing changes and the `README.md` Repository Map only when a folder's responsibility changes.
