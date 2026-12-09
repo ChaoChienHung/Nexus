@@ -20,6 +20,7 @@ cd app && npm run build       # Production client/server build
 - Read `README.md` (Terminology, Repository Map, and Documentation ownership) and `docs/README.md` (feature navigation) before editing; check `HANDOFF.md` and `git status --short` when resuming work, and inspect `app/package.json` before adding libraries.
 - Read the matching subsystem contract (routed from `docs/README.md`) before editing schemas, indexers, UI, or composable integrations; reuse existing components, clients, and design tokens.
 - Keep documentation coherent as a whole, follow plain portable Markdown rules (blank line when exiting nested bullets to top-level), and verify both desktop and mobile viewports for UI changes.
+- When discussing or teaching concepts with the user, present design rationales and derivations as an unbroken causal logic chain (fact/constraint -> broken assumption/conflict -> core invariant -> solution) rather than jumping straight to conclusions; see `docs/guide/writing-philosophy-guide.md`.
 - Review your diff, relevant checks, generated files, and user-visible behavior before concluding; report what was verified and what was not.
 - Update `HANDOFF.md` when in-progress state changes or when no work remains (`<= 2,000` tokens, hard limit `6 KiB UTF-8`) without copying backlog from `TODO.md`.
 

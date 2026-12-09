@@ -33,6 +33,30 @@ A useful default is to move from **high-level intuition** toward the details; ad
 - **Causal & progressive sequencing**: Order sections so each concept prepares the ground for the next (e.g., historical motivation / problem statement → core intuition & analogy → formal specification / mathematical rules → concrete worked example or empirical results → edge cases, heuristics, and caveats).
 - **Explicit transitions**: Connect sections with brief bridging sentences explaining *why* the next mechanism or rule exists (e.g., *why* a floor constant like `1.3` was introduced after observing real-world behavior), so the reader understands both *what* the rule is and *why* it took that exact form.
 
+### 6. Make Causal Logic Chains Explicit (Constraint → Solution)
+- **Applies to both notes and learning/teaching discussions**: When explaining *why* a design choice, loss function, or architecture must take a certain form, trace an unbroken 5-step causal chain rather than jumping straight to the conclusion:
+  1. **Fact / Constraint**: State the hard ground truth or data constraint.
+  2. **Broken Assumption**: Show which naive or implicit assumption fails under that constraint.
+  3. **Conflict with Prior Method**: Expose how an existing approach contradicts the constraint or semantics.
+  4. **Core Invariant**: Narrow down to what is genuinely guaranteed to hold.
+  5. **Resulting Method / Conclusion**: Derive the right objective or design directly from that invariant.
+- **Format is flexible**: Inline (`→`) or vertical (`↓`) arrows work equally well—what matters is zero missing logical steps.
+- **Canonical Example (Retrieval Objective)**:
+
+```text
+召回沒有真實負樣本（只有未觀察）
+        ↓
+「未觀察 = 不喜歡」這個假設不成立
+        ↓
+Pointwise BCE 要求負樣本標籤 = 0，等於假設「未觀察 = 不喜歡」
+        ↓
+與資料語意不一致
+        ↓
+我們真正確信的只有：互動過的 > 未互動過的
+        ↓
+所以應該用 Pairwise / Softmax 類的相對排序目標
+```
+
 ---
 
 ## Recommended Note Blueprint
