@@ -6,6 +6,7 @@
 - Stopping point: Documentation restructured to the portable documentation paradigm (`docs/README.md` routing; `docs/architecture/` and `docs/guides/` split into `specs/`, `design/`, `tech/`, `workflows/`, `guide/` with category suffixes). Before that, the Reader & Engine upgrades were delivered and now await review in `REVIEW.md`: concept hover-cards + section deep-linking/transclusion, `raw/` Inbox & provenance, scoped filtering + multi-vault switcher, Ask Vault side-panel, highlight-to-Ask multi-cite queue, and Knowledge Graph weighted streaming edge pruning (`docs/specs/graph-pruning-spec.md`).
 - Verification of the last code change: `cd app && npm run typecheck && npm test && npm run index && npm run build` all exited 0 (8 test files, 38/38 tests passing; Nexus-Vault pruned 41/78 redundant `doc → concept` edges).
 - Recent documentation update: `docs/guide/writing-philosophy-guide.md` now balances independent source-based organization, substantive detail, coherent progression and flexible formats. The corresponding Nexus-Vault guide is `docs/writing-philosophy.md` in the vault repository.
+- 2026-12-14: Added the Fact-Check Before Ingestion guardrail (`docs/agents/guardrails.md`, `AGENTS.md` Always). Not committed.
 - Working tree: verify with `git status --short`; this handoff may be stale.
 
 ## In-progress work
