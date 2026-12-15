@@ -2,6 +2,12 @@
 
 Root instructions and **repo-wide non-regression invariants** for **Nexus** (Node.js / TypeScript + React/Vite local-first knowledge reader, editor, indexer, and graph engine). Shared terminology, repository map, everyday workflow, and the only full documentation-ownership map live in `README.md`; `docs/` classification and feature-to-doc routes live in `docs/README.md`.
 
+## Related
+
+- `README.md`: terminology, repository map, everyday workflow, and the full documentation-ownership map.
+- `docs/`: contracts, procedures, guides, and implementation notes; enter through `docs/README.md`.
+- `skills/`: portable task procedures (none yet); check triggers as described in Documentation & Skills below.
+
 ## Commands
 
 Run the smallest relevant check first; run all gates inside `app/` before handoff or cross-module changes:
@@ -17,7 +23,7 @@ cd app && npm run build       # Production client/server build
 
 ### Always
 
-- Read `README.md` (Terminology, Repository Map, and Documentation ownership) and `docs/README.md` (feature navigation) before editing; check `HANDOFF.md` and `git status --short` when resuming work, and inspect `app/package.json` before adding libraries.
+- **Enter through the indexes first (unconditional)**: before any non-trivial task, do both steps in Documentation & Skills (`docs/README.md` routes, `skills/` triggers) and read `README.md` (Terminology, Repository Map, Documentation ownership). When resuming work, read `HANDOFF.md` and check `git status --short`. Inspect `app/package.json` before adding libraries.
 - Read the matching subsystem contract (routed from `docs/README.md`) before editing schemas, indexers, UI, or composable integrations; reuse existing components, clients, and design tokens.
 - Keep documentation coherent as a whole, follow plain portable Markdown rules (blank line when exiting nested bullets to top-level), and verify both desktop and mobile viewports for UI changes.
 - When discussing or teaching concepts with the user, present design rationales and derivations as an unbroken causal logic chain (fact/constraint -> broken assumption/conflict -> core invariant -> solution) rather than jumping straight to conclusions; see `docs/guide/writing-philosophy-guide.md`.
@@ -39,17 +45,12 @@ cd app && npm run build       # Production client/server build
 
 ## Documentation & Skills
 
-Delegate detailed rules to focused files so this root prompt stays compact.
+This file holds no task-to-document routes: they live in one place so they can grow without growing this file. No agent loads these folders automatically, so before any non-trivial task:
 
-`docs/` contains:
+1. **`docs/`**: read `docs/README.md` and open every document it routes the task to. To add a route, edit `docs/README.md`, not this file.
+2. **`skills/`**: this repo has none yet. Once added, list triggers with `grep -H '^description:' skills/*/SKILL.md`; when a description's `Use when ...` matches, read that `SKILL.md` in full and follow it.
 
-- Exact schemas and algorithms (`specs/`)
-- Repo-specific step-by-step procedures (`workflows/`) and judgment guides (`guide/`)
-- Design rationale (`design/`), implementation notes (`tech/`), and the portable agent pack (`agents/`)
-
-Use `docs/README.md` to find the subsystem contract (data schema, composable suite, retrieval & graph, note authoring, agent engineering) before editing.
-
-This repo has no `skills/` folder. The portable `nexus-query` Global Skill template lives in `docs/guide/agent-query-cli-guide.md` and is installed outside the repo.
+Repo-specific procedures go in `docs/workflows/`; portable, self-contained ones go in `skills/` (placement rules in `docs/README.md`). The portable `nexus-query` Global Skill template lives in `docs/guide/agent-query-cli-guide.md` and is installed outside the repo.
 
 ## Repo-wide non-regression invariants
 
