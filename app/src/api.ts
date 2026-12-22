@@ -3,6 +3,8 @@ import type {
   DocReviewStatus,
   NexusCapabilities,
   NexusIndex,
+  QuickNote,
+  QuickNoteList,
   SentenceComment,
   VaultOption,
 } from '../server/types';
@@ -304,4 +306,52 @@ export async function askVault(payload: AskRequest): Promise<AskResponse> {
     throw new Error(err.error || 'Failed to query vault');
   }
   return res.json() as Promise<AskResponse>;
+}
+
+export class QuickNoteRequestError extends Error {
+  constructor(
+    message: string,
+    readonly code?: 'vault' | 'conflict',
+  ) {
+    super(message);
+  }
+}
+
+async function requestQuickNotes<T>(url: string, method = 'GET', payload?: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method,
+    headers: payload === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: payload === undefined ? undefined : JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new QuickNoteRequestError(err.error || res.statusText, err.code);
+  }
+  return res.json() as Promise<T>;
+}
+
+export function fetchQuickNotes(): Promise<QuickNoteList> {
+  return requestQuickNotes('/api/quick-notes');
+}
+
+export function createQuickNote(
+  vaultPath: string,
+  note: { title: string; content: string; pinned: boolean },
+): Promise<QuickNote> {
+  return requestQuickNotes('/api/quick-notes', 'POST', { vaultPath, ...note });
+}
+
+export function updateQuickNote(
+  vaultPath: string,
+  id: string,
+  changes: { title?: string; content?: string; pinned?: boolean; baseContent?: string },
+): Promise<QuickNote> {
+  return requestQuickNotes(`/api/quick-notes/${encodeURIComponent(id)}`, 'PATCH', {
+    vaultPath,
+    ...changes,
+  });
+}
+
+export function deleteQuickNote(vaultPath: string, id: string): Promise<{ ok: boolean }> {
+  return requestQuickNotes(`/api/quick-notes/${encodeURIComponent(id)}`, 'DELETE', { vaultPath });
 }

@@ -28,6 +28,7 @@ Nexus-Vault/
 │       ├── index.md           # Frontmatter (id, title, status, concepts, ...), body, and ## 備註
 │       ├── comments.json      # Optional, created by Reader
 │       └── <asset.*>          # Optional local images/files
+├── quick-notes/               # Optional: loose Quick Notes, created by Reader
 ├── outputs/                   # Optional: AI-generated reports & analyses
 └── data/
     └── ontology/

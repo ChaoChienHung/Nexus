@@ -2,6 +2,10 @@
 
 ## Awaiting review
 
+- [ ] Quick Notes popup
+  - **Delivered:** A popup over any view (`Cmd+.` / `Ctrl+.` or the sidebar) for loose Markdown + LaTeX notes, stored as `quick-notes/<id>.md` in the active vault and kept out of the index. Unsaved drafts survive closing the popup and switching vaults.
+  - **Evidence:** Typecheck, 65 tests, index and build pass; create, edit, pin, delete, conflict and vault-switch behavior checked in a browser against a throwaway vault, at 1440px and 375px, light and dark.
+  - **Review focus:** Whether `quick-notes/` is the folder name you want in Nexus-Vault, since it will be committed there.
 - [ ] External LLMs in Ask Vault
   - **Delivered:** OpenAI-compatible, Anthropic Messages, and Gemini generateContent support custom endpoint, model ID, and key; existing OpenAI settings remain usable.
   - **Evidence:** Mock provider tests, typecheck, index and build pass.

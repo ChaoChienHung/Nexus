@@ -31,6 +31,7 @@ Nexus organizes personal knowledge around **two connected layers** — all store
 
 - **Plain-Text, Git-First Knowledge Bundles**: Every document lives in a depth-agnostic folder (`index.md`, optional `comments.json`, and local assets) that stays 100% readable and editable in any Markdown editor without lock-in.
 - **Direct In-Reader Editing & Marginalia**: Edit full Markdown directly in the `localhost` Reader (`Cmd+S` writes straight to `index.md`), jot down thoughts in the dedicated `備註` panel that surgically updates only `## 備註`, or one-click **Copy / Download Markdown** from the note sidebar.
+- **Quick Notes (`Cmd+.` / `Ctrl+.`)**: Capture ideas that do not belong to a document yet in a popup over the current view, with Markdown, LaTeX, `[[doc.*]]` / `[[concept.*]]` links, pinning, and drafts that survive closing it. Each note is one Markdown file in the active vault.
 - **Sentence-Level Comments**: Highlight any sentence in a document to attach a comment saved to `comments.json`, with two-way jump & highlight between comments and their cited sentences.
 - **Ontology & Terminology Inspector**: Maintain canonical concepts (`concepts.json`) with multilingual labels, aliases, definitions, and semantic relations, inspectable via the scalable document-terms sidebar or the editorial Terminology directory (with BM25 Top 3 related documents).
 - **Interactive Knowledge Graph**: Explore how Concepts and Documents connect across three views — **Full Nexus**, **Concepts**, and **Local** — with color/stroke/arrow-coded relation styles, floating legend, pan, zoom, drag, click-empty/Esc deselect, and `Related Documents` navigation.
@@ -69,6 +70,7 @@ The built-in sample `knowledge/` dataset loads by default; to use your own priva
   - **`concept`**: Default general kind for foundational notions or phenomena (e.g., Noise) that do not fall into a narrower category above.
 
 - **Sentence Comment & Notes Area**: Reader-created annotations (comments anchored to specific sentences, plus a document-level notes/marginalia section) persisted directly back to the repository's source files.
+- **Quick Note**: A loose Markdown note in the vault's `quick-notes/` folder. It is not a Document: it has no `doc.*` ID and never appears in the document tree, search, or Knowledge Graph.
 - **Knowledge Graph**: A multi-layer graph centered on Ontology Concepts and their relationships, connected to the Documents that explain and mention them.
 - **Reader**: The `localhost` Node.js/TypeScript web application (with an optional read-only static build for GitHub Pages) for reading, editing, annotating, searching, and exploring the Knowledge Graph.
 - **Indexer**: The automated script that scans `.md` and `.json` sources, validates Ontology mappings, and generates search and graph data for the Reader.

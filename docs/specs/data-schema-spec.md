@@ -14,6 +14,7 @@ knowledge/
 │       ├── comments.json                # Optional sentence-level comments sidecar
 │       ├── questions.json               # Optional active-recall quiz questions sidecar (shared with Mentorion)
 │       └── <asset.*>                    # Local images, diagrams, or attachments
+├── quick-notes/                         # Optional: loose Quick Notes, one <id>.md each (not indexed)
 ├── outputs/                             # Optional: AI-generated reports, analyses, and health-check logs
 └── data/
     └── ontology/
@@ -123,6 +124,29 @@ Optional read-only sidecar file stored alongside `index.md` inside a Document Bu
 
 - Supported `type` discriminators: `mcq` (`options` with 2+ choices, `answer` matching an option), `short_answer` (`answer`, optional `rubric`), `true_false` (`answer: boolean`), and `open` (optional `reference_points`).
 - `explanation` is optional across all question types.
+
+---
+
+## 3c. Quick Notes (`quick-notes/<id>.md`)
+
+Loose notes written in the Reader's Quick Notes popup. They live outside `wiki/`, so the Indexer never reads them. The folder is created with the first note.
+
+```yaml
+---
+title: "Policy gradient takeaways"
+pinned: true
+created: 2026-12-22T14:41:51.000Z
+updated: 2026-12-22T14:41:51.000Z
+---
+
+Markdown and LaTeX content.
+```
+
+- The file name without `.md` is the note's ID. The Reader generates it from the creation time; a file added by hand also works, and its name becomes the title when `title` is missing.
+- Saving changes only the edited fields and the content; other frontmatter lines and line endings are kept. Pinning does not change `updated`.
+- A save is refused when the file changed since editing began, or when the active vault was switched in the meantime.
+- Raw HTML in a note is displayed as text.
+- `Nexus/.gitignore` excludes `knowledge/quick-notes/`, so notes written while the public demo vault is active are never committed.
 
 ---
 

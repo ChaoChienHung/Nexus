@@ -13,3 +13,6 @@ dist/
 *.log
 .env
 .env.local
+
+# Quick notes written while the public demo vault is active stay local
+knowledge/quick-notes/

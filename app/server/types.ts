@@ -178,6 +178,22 @@ export interface NexusIndex {
   warnings: string[];
 }
 
+/** A loose Markdown note stored as `quick-notes/<id>.md` in the vault. */
+export interface QuickNote {
+  id: string;
+  title: string;
+  content: string;
+  pinned: boolean;
+  created: string;
+  updated: string;
+}
+
+export interface QuickNoteList {
+  /** Vault these notes belong to; sent back with every change. */
+  vaultPath: string;
+  notes: QuickNote[];
+}
+
 export interface MentorionCapability {
   configured: boolean;
   online: boolean;

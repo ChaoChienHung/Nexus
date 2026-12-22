@@ -7,6 +7,14 @@ import { resolveVaultOptions, saveCustomVault } from './config';
 import { buildNexusIndex } from './indexer';
 import { probeMentorion, resolveLiveMentorionEndpoints } from './integrations/mentorion';
 import { updateDocumentReviewStatus, updateNotesSection } from './markdown';
+import {
+  createQuickNote,
+  deleteQuickNote,
+  listQuickNotes,
+  QuickNoteError,
+  updateQuickNote,
+  type QuickNoteChanges,
+} from './quickNotes';
 import type { CommentsFile, DocReviewStatus, NexusCapabilities, SentenceComment } from './types';
 
 export interface NexusApiPluginOptions {
@@ -605,6 +613,36 @@ export function nexusApiPlugin(options: NexusApiPluginOptions): Plugin {
             return sendJson(res, 200, { ok: true, index });
           }
 
+          // GET or POST /api/quick-notes, PATCH or DELETE /api/quick-notes/:id
+          const quickNoteMatch = pathname.match(/^\/api\/quick-notes(?:\/([^/]+))?$/);
+          if (quickNoteMatch) {
+            const noteId = quickNoteMatch[1] ? decodeURIComponent(quickNoteMatch[1]) : null;
+            if (req.method === 'GET' && noteId === null) {
+              return sendJson(res, 200, {
+                vaultPath: activeKnowledgeDir,
+                notes: listQuickNotes(activeKnowledgeDir),
+              });
+            }
+            const body = await readBody(req);
+            const payload = (body ? JSON.parse(body) : {}) as QuickNoteChanges & {
+              vaultPath?: string;
+            };
+            // Another tab may have switched the vault: never write a private note into the wrong one.
+            if (payload.vaultPath !== activeKnowledgeDir) {
+              return sendJson(res, 409, { error: 'The active vault has changed', code: 'vault' });
+            }
+            if (req.method === 'POST' && noteId === null) {
+              return sendJson(res, 201, createQuickNote(activeKnowledgeDir, payload));
+            }
+            if (req.method === 'PATCH' && noteId !== null) {
+              return sendJson(res, 200, updateQuickNote(activeKnowledgeDir, noteId, payload));
+            }
+            if (req.method === 'DELETE' && noteId !== null) {
+              deleteQuickNote(activeKnowledgeDir, noteId);
+              return sendJson(res, 200, { ok: true });
+            }
+          }
+
           // GET /api/assets/:docId/*
           const assetMatch = pathname.match(/^\/api\/assets\/([^/]+)\/(.+)$/);
           if (req.method === 'GET' && assetMatch) {
@@ -626,6 +664,10 @@ export function nexusApiPlugin(options: NexusApiPluginOptions): Plugin {
           return sendJson(res, 404, { error: `Unknown API route: ${req.method} ${pathname}` });
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
+          if (err instanceof QuickNoteError) {
+            const code = err.statusCode === 409 ? 'conflict' : undefined;
+            return sendJson(res, err.statusCode, { error: message, code });
+          }
           return sendJson(res, 500, { error: message });
         }
       });

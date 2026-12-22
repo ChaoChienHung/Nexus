@@ -29,6 +29,7 @@ import { KnowledgeGraph, type GraphMode } from './components/KnowledgeGraph';
 import { OntologyBrowser } from './components/OntologyBrowser';
 import { RawInboxView } from './components/RawInboxView';
 import { CommandPalette } from './components/CommandPalette';
+import { QuickNotes } from './components/QuickNotes';
 import { SettingsModal } from './components/SettingsModal';
 import { UI_COPY, type UiLang } from './i18n';
 import type { VaultOption } from '../server/types';
@@ -80,6 +81,7 @@ export function App() {
   });
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [quickNotesOpen, setQuickNotesOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -152,12 +154,16 @@ export function App() {
     return () => window.removeEventListener('focus', onFocus);
   }, [capabilities.mentorion.configured, capabilities.mentorion.online, refreshCapabilities]);
 
-  // Global Cmd+K / Ctrl+K shortcut
+  // Global shortcuts: Cmd/Ctrl+K for search, Cmd/Ctrl+. for quick notes
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSearchOpen((prev) => !prev);
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === '.') {
+        e.preventDefault();
+        setQuickNotesOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -362,6 +368,7 @@ export function App() {
         onChangeView={setActiveView}
         onSelectDoc={handleSelectDoc}
         onOpenSearch={() => setSearchOpen(true)}
+        onOpenQuickNotes={() => setQuickNotesOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
         onRetryMentorion={() => void refreshCapabilities(true)}
       />
@@ -495,6 +502,17 @@ export function App() {
           onNotify={showToast}
         />
       )}
+
+      <QuickNotes
+        open={quickNotesOpen}
+        lang={lang}
+        activeVaultPath={activeVaultPath}
+        conceptsMap={conceptsMap}
+        docsMap={docsMap}
+        onClose={() => setQuickNotesOpen(false)}
+        onSelectDoc={handleSelectDoc}
+        onInspectConcept={handleInspectConcept}
+      />
 
       <CommandPalette
         open={searchOpen}

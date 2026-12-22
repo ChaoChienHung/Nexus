@@ -7,6 +7,7 @@ import {
   Inbox,
   Lock,
   Network,
+  NotebookPen,
   Search,
   Settings,
 } from 'lucide-react';
@@ -55,6 +56,7 @@ interface SidebarProps {
   onChangeView: (view: MainView) => void;
   onSelectDoc: (docId: string) => void;
   onOpenSearch: () => void;
+  onOpenQuickNotes: () => void;
   onOpenSettings: () => void;
   onRetryMentorion: () => void;
 }
@@ -144,6 +146,7 @@ export function Sidebar({
   onChangeView,
   onSelectDoc,
   onOpenSearch,
+  onOpenQuickNotes,
   onOpenSettings,
   onRetryMentorion,
 }: SidebarProps) {
@@ -188,6 +191,13 @@ export function Sidebar({
             <span>{t.search}</span>
           </span>
           <span className="nav-shortcut">⌘K</span>
+        </button>
+        <button className="nav-item" onClick={onOpenQuickNotes}>
+          <span className="nav-item-left">
+            <NotebookPen size={16} />
+            <span>{t.quickNotes}</span>
+          </span>
+          <span className="nav-shortcut">⌘.</span>
         </button>
         <button
           className={`nav-item ${activeView === 'graph' ? 'active' : ''}`}
