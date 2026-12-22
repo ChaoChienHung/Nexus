@@ -51,7 +51,7 @@ Nexus uses the same lightweight `.env.local` discovery pattern for sibling capab
 1. **Configuration (`app/.env.local`)**:
    - `MENTORION_API_URL=http://localhost:8000` (optional; unset = pure standalone Nexus).
 2. **Startup Capability Probe (`GET /api/capabilities`)**:
-   - Probed in parallel with `GET /api/index` on app startup (short 400ms timeout on `/health` with `/` fallback) so the first render immediately knows whether sibling integrations are available without UI flicker.
+   - Probed in parallel with `GET /api/index` on app startup (short 400ms timeout on `/health`, which must name `service: "mentorion"`; any other app at that address counts as offline and receives no requests) so the first render immediately knows whether sibling integrations are available without UI flicker.
    - Three UI states:
      - **Unconfigured** (`configured: false`): Hidden from the sidebar (pure standalone Nexus; visible as `Not configured` inside Settings → Integrations).
      - **Offline / Locked** (`configured: true, online: false`): Shown in a muted locked state (`Lock` icon); clicking retries the probe and `window` focus silently re-probes for hot-unlock without page reload.

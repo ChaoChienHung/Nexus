@@ -299,6 +299,14 @@ export function nexusApiPlugin(options: NexusApiPluginOptions): Plugin {
             return;
           }
 
+          // Never forward vault content or credentials to another app at a stale address
+          if (pathname.startsWith('/api/integrations/mentorion') && liveMentorion.apiUrl) {
+            const mentorion = await probeMentorion(liveMentorion.apiUrl, { timeoutMs: 2000 });
+            if (!mentorion.online) {
+              return sendJson(res, 503, { error: `Mentorion is not available: ${mentorion.error}` });
+            }
+          }
+
           // POST /api/integrations/mentorion/sync — sync current Nexus vault into Mentorion
           if (req.method === 'POST' && pathname === '/api/integrations/mentorion/sync') {
             if (!liveMentorion.apiUrl) {
@@ -518,15 +526,18 @@ export function nexusApiPlugin(options: NexusApiPluginOptions): Plugin {
             fs.writeFileSync(mdPath, updatedRaw, 'utf-8');
 
             // Best-effort sync to live Mentorion backend when review state changes
-            if (!payload.skipMentorionSync && payload.review === 'reviewed' && liveMentorion.apiUrl) {
-              fetch(`${liveMentorion.apiUrl}/api/schema-sync/mark-reviewed`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ source_doc_id: docId, grade: 4, feedback: 'Reviewed in Nexus' }),
-              }).catch(() => {});
-            } else if (payload.review === 'fresh' && liveMentorion.apiUrl) {
-              triggerBackgroundAutoSync(liveMentorion.apiUrl, true);
-            }
+            void probeMentorion(liveMentorion.apiUrl, { timeoutMs: 2000 }).then((mentorion) => {
+              if (!mentorion.online) return;
+              if (payload.review === 'fresh') {
+                triggerBackgroundAutoSync(mentorion.apiUrl, true);
+              } else if (!payload.skipMentorionSync) {
+                fetch(`${mentorion.apiUrl}/api/schema-sync/mark-reviewed`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ source_doc_id: docId, grade: 4, feedback: 'Reviewed in Nexus' }),
+                }).catch(() => {});
+              }
+            });
 
             const index = buildNexusIndex(activeKnowledgeDir, { includeDrafts: true });
             return sendJson(res, 200, { ok: true, index });

@@ -8,12 +8,18 @@ import {
   type FetchLike,
 } from '../integrations/mentorion';
 
+const mentorionHealth = {
+  ok: true,
+  status: 200,
+  json: async () => ({ status: 'ok', service: 'mentorion' }),
+};
+
 describe('probeMentorion capability detection', () => {
   it('returns unconfigured immediately when apiUrl is null', async () => {
     let called = false;
     const mockFetch: FetchLike = async () => {
       called = true;
-      return { ok: true, status: 200 };
+      return mentorionHealth;
     };
     const cap = await probeMentorion(null, { fetchImpl: mockFetch });
     expect(called).toBe(false);
@@ -26,7 +32,7 @@ describe('probeMentorion capability detection', () => {
     const urls: string[] = [];
     const mockFetch: FetchLike = async (url) => {
       urls.push(url);
-      return { ok: true, status: 200 };
+      return mentorionHealth;
     };
     const cap = await probeMentorion('http://localhost:8000/', { fetchImpl: mockFetch });
     expect(urls).toEqual(['http://localhost:8000/health']);
@@ -35,17 +41,30 @@ describe('probeMentorion capability detection', () => {
     expect(cap.apiUrl).toBe('http://localhost:8000');
   });
 
-  it('falls back to root / when /health returns 404', async () => {
-    const urls: string[] = [];
-    const mockFetch: FetchLike = async (url) => {
-      urls.push(url);
-      if (url.endsWith('/health')) return { ok: false, status: 404 };
-      return { ok: true, status: 200 };
-    };
-    const cap = await probeMentorion('http://localhost:8000', { fetchImpl: mockFetch });
-    expect(urls).toEqual(['http://localhost:8000/health', 'http://localhost:8000/']);
-    expect(cap.configured).toBe(true);
-    expect(cap.online).toBe(true);
+  it('reports offline when another app answers at the address', async () => {
+    const answers = [
+      { ok: false, status: 404, json: async () => ({ detail: 'Not Found' }) },
+      { ok: true, status: 200, json: async () => ({ status: 'ok' }) },
+      {
+        ok: true,
+        status: 200,
+        json: async () => {
+          throw new SyntaxError('not JSON');
+        },
+      },
+    ];
+    for (const answer of answers) {
+      const urls: string[] = [];
+      const mockFetch: FetchLike = async (url) => {
+        urls.push(url);
+        return answer;
+      };
+      const cap = await probeMentorion('http://localhost:8000', { fetchImpl: mockFetch });
+      expect(urls).toEqual(['http://localhost:8000/health']);
+      expect(cap.configured).toBe(true);
+      expect(cap.online).toBe(false);
+      expect(cap.error).toBeTruthy();
+    }
   });
 
   it('reports offline cleanly when unreachable', async () => {

@@ -8,6 +8,7 @@
 - Recent documentation update: `docs/guide/writing-philosophy-guide.md` now balances independent source-based organization, substantive detail, coherent progression and flexible formats. The corresponding Nexus-Vault guide is `docs/writing-philosophy.md` in the vault repository.
 - 2026-12-14: Added the Fact-Check Before Ingestion guardrail (`docs/agents/guardrails.md`, `AGENTS.md` Always). Not committed.
 - 2026-12-22: Added the Quick Notes popup (`Cmd+.` / `Ctrl+.`; `quick-notes/` in the vault). Typecheck, 65 tests, index and build pass.
+- 2026-12-22: Mentorion is detected by its `/health` service name, checked before every request to it (`app/server/integrations/mentorion.ts`).
 - Working tree: verify with `git status --short`; this handoff may be stale.
 
 ## In-progress work
