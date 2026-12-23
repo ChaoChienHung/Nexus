@@ -1013,77 +1013,6 @@ a { color: var(--accent); text-decoration: none; }
 
 .prose pre code { padding: 0; background: transparent; }
 
-/* Logic chain: numbered steps joined by arrows */
-.prose .logic-chain {
-  list-style: none;
-  margin: 0 0 26px;
-  padding: 0;
-  counter-reset: chain-step;
-  font-family: var(--font-sans);
-  font-size: 0.92em;
-  line-height: 1.65;
-}
-
-.prose .logic-chain li {
-  position: relative;
-  margin: 0;
-  padding: 0 0 30px;
-  counter-increment: chain-step;
-}
-
-.prose .logic-chain li:last-child { padding-bottom: 0; }
-
-.prose .logic-chain-step {
-  position: relative;
-  padding: 11px 16px 11px 46px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-.prose .logic-chain-step::before {
-  content: counter(chain-step);
-  position: absolute;
-  left: 0;
-  top: 11px;
-  width: 46px;
-  color: var(--accent);
-  font-weight: 600;
-  text-align: center;
-}
-
-.prose .logic-chain li:last-child .logic-chain-step { border-color: var(--accent-border); background: var(--accent-soft); }
-
-.prose .logic-chain li:not(:last-child)::after {
-  content: "↓";
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 46px;
-  height: 30px;
-  color: var(--accent);
-  line-height: 30px;
-  text-align: center;
-}
-
-/* The label belongs to the arrow above its step, so it sits in that gap */
-.prose .logic-chain-via {
-  display: block;
-  margin: -28px 0 4px;
-  padding: 1px 0 1px 46px;
-  color: var(--text-secondary);
-  font-size: 0.9em;
-}
-
-.prose .logic-chain-pulse { border-radius: var(--radius-md); animation: chainPulse 1.8s ease-out; }
-
-@keyframes chainPulse {
-  0% { box-shadow: 0 0 0 3px var(--highlight-active-bg); }
-  100% { box-shadow: 0 0 0 3px transparent; }
-}
-
 /* Lark-style scrollable table window */
 .prose .md-table-wrap {
   width: 100%;
@@ -1369,7 +1298,7 @@ a { color: var(--accent); text-decoration: none; }
 
 .right-tabs-wrap { padding: 18px 22px 0; border-bottom: 1px solid var(--border-subtle); }
 
-.right-tabs { display: flex; gap: 11px; overflow-x: auto; scrollbar-width: none; }
+.right-tabs { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; }
 
 .right-tab {
   display: flex;
@@ -1382,7 +1311,7 @@ a { color: var(--accent); text-decoration: none; }
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--text-muted);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   transition: color 0.12s, border-color 0.12s;
 }
@@ -1401,6 +1330,49 @@ a { color: var(--accent); text-decoration: none; }
   gap: 6px;
 }
 
+/* Two sections of equal height, each scrolling on its own */
+.right-body.split { overflow: hidden; padding: 0; gap: 0; }
+
+.split-pane:not([hidden]) {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0 22px 16px;
+}
+
+.split-pane > * { flex-shrink: 0; }
+.split-pane + .split-pane { border-top: 1px solid var(--border-subtle); }
+
+.split-pane > .panel-heading {
+  position: sticky;
+  top: -1px;
+  z-index: 1;
+  margin: 0 -22px;
+  padding: 15px 22px 8px;
+  background: var(--bg-sidebar);
+}
+
+.split-pane.notes-section { overflow: hidden; gap: 8px; }
+.split-pane.notes-section .notes-textarea { flex-shrink: 1; }
+
+/* The graph fills its half; collapsed, it gives the room to the chains */
+.split-pane > .local-graph-card { flex: 1 1 0; min-height: 0; margin: 16px 0 0; display: flex; flex-direction: column; }
+.split-pane > .local-graph-card .local-graph-canvas-wrap { flex: 1; min-height: 0; }
+.split-pane > .local-graph-card .local-graph-svg { height: 100%; }
+.split-pane:has(> .local-graph-card.collapsed) { flex: 0 0 auto; }
+.split-pane > .local-graph-card.collapsed { flex: none; }
+
+/* Too short to halve: scroll the panel as one */
+@media (max-height: 560px) {
+  .right-body.split { overflow-y: auto; }
+  .split-pane:not([hidden]) { flex: none; overflow: visible; }
+  .split-pane.notes-section .notes-textarea { min-height: 200px; }
+  .split-pane > .local-graph-card { flex: none; }
+  .split-pane > .local-graph-card .local-graph-canvas-wrap { height: 216px; flex: none; }
+}
+
 .panel-empty {
   font-size: 15px;
   line-height: 1.6;
@@ -1411,7 +1383,7 @@ a { color: var(--accent); text-decoration: none; }
 .panel-section { display: flex; flex-direction: column; gap: 2px; }
 .panel-section + .panel-section { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--border-subtle); }
 
-.panel-heading { font-size: 13.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; }
+.panel-heading { font-size: 13.5px; font-weight: 600; color: var(--text-muted); margin: 0 0 8px; }
 
 .list-row {
   width: 100%;
@@ -1531,7 +1503,7 @@ a { color: var(--accent); text-decoration: none; }
 /* Notes */
 .notes-textarea {
   flex: 1;
-  min-height: 360px;
+  min-height: 0;
   width: 100%;
   padding: 0;
   background: transparent;
@@ -1545,41 +1517,20 @@ a { color: var(--accent); text-decoration: none; }
   outline: none;
 }
 
+.split-pane .panel-empty { padding: 4px 4px 8px; }
+
 .notes-textarea::placeholder { color: var(--text-muted); }
 
 /* Logic chains: side panel */
-.logic-chain-panel:not([hidden]) { display: flex; flex-direction: column; }
-
-.logic-chain-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
-
-.logic-chain-card-title {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  padding: 6px 0;
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.45;
-  text-align: left;
-}
-
-.logic-chain-card-title:hover { color: var(--text-primary); }
-.logic-chain-card-title svg { flex-shrink: 0; }
-
 .logic-chain-outline { list-style: none; margin: 0; padding: 0; counter-reset: chain-step; }
 
-.logic-chain-outline li {
+.logic-chain-outline > li {
   position: relative;
   counter-increment: chain-step;
   padding: 0 0 6px 28px;
 }
 
-.logic-chain-outline li::before {
+.logic-chain-outline > li::before {
   content: counter(chain-step);
   position: absolute;
   left: 0;
@@ -1592,7 +1543,7 @@ a { color: var(--accent); text-decoration: none; }
   text-align: center;
 }
 
-.logic-chain-outline li:not(:last-child)::after {
+.logic-chain-outline > li:not(:last-child)::after {
   content: "";
   position: absolute;
   left: 8.5px;
@@ -1602,14 +1553,8 @@ a { color: var(--accent); text-decoration: none; }
   background: var(--accent-border);
 }
 
-.logic-chain-outline-via { display: block; padding: 2px 8px 0; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
-
-.logic-chain-outline button {
-  width: 100%;
+.logic-chain-outline-step {
   padding: 4px 8px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
   color: var(--text-primary);
   font-size: 14.5px;
   line-height: 1.55;
@@ -1618,19 +1563,23 @@ a { color: var(--accent); text-decoration: none; }
   overflow-wrap: anywhere;
 }
 
-.logic-chain-outline li:has(.logic-chain-outline-via)::before { top: 25px; }
-.logic-chain-outline li:has(.logic-chain-outline-via)::after { top: 49px; }
-.logic-chain-outline button:hover { background: var(--bg-hover); }
+.logic-chain-points {
+  margin: 0;
+  padding: 0 8px 6px 26px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.logic-chain-points li::marker { color: var(--accent); }
 
 .logic-chain-new { align-self: flex-start; margin-top: 18px; }
 .panel-empty + .logic-chain-new { margin-top: 0; }
 
 .logic-chain-editor { display: flex; flex-direction: column; gap: 8px; }
 
-.logic-chain-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; color: var(--text-secondary); font-size: 13.5px; }
-
-.logic-chain-field select,
-.logic-chain-edit-via input,
 .logic-chain-edit-row textarea {
   width: 100%;
   min-width: 0;
@@ -1645,8 +1594,6 @@ a { color: var(--accent); text-decoration: none; }
 }
 
 .logic-chain-edit-row textarea { resize: vertical; field-sizing: content; min-height: 58px; }
-.logic-chain-edit-via { display: flex; align-items: center; gap: 8px; margin: 0 40px 8px 8px; color: var(--accent); }
-.logic-chain-edit-via input { padding: 5px 8px; font-size: 13.5px; }
 .logic-chain-edit-row { display: flex; align-items: flex-start; gap: 4px; }
 .logic-chain-edit-tools { display: flex; flex-direction: column; }
 .logic-chain-edit-tools .icon-btn { height: 28px; }

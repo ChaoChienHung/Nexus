@@ -1,8 +1,11 @@
 import matter from 'gray-matter';
-import type { DocReviewStatus, DocumentFrontmatter, DocumentSection } from './types';
+import { parseLogicChain } from './logicChain';
+import type { DocReviewStatus, DocumentFrontmatter, DocumentSection, LogicChainStep } from './types';
 
 export interface ParsedDocument {
   frontmatter: DocumentFrontmatter;
+  /** `null` when `logic_chain` is present but malformed. */
+  logicChain: LogicChainStep[] | null;
   body: string;
   notesSection: string;
 }
@@ -142,7 +145,7 @@ export function extractNotesSection(raw: string): {
   return {
     exists: true,
     heading: headingLine.trim(),
-    content: sectionRaw.replace(/^\r?\n+/, '').replace(/\s+$/, ''),
+    content: sectionRaw.replace(/^(?:\r?\n)+/, '').replace(/\s+$/, ''),
   };
 }
 
@@ -256,6 +259,7 @@ export function parseDocumentMarkdown(raw: string): ParsedDocument {
 
   return {
     frontmatter: fm,
+    logicChain: parseLogicChain(fm.logic_chain),
     body: parsed.content.trim(),
     notesSection: notes.content,
   };

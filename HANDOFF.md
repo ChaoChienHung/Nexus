@@ -9,7 +9,7 @@
 - 2026-12-14: Added the Fact-Check Before Ingestion guardrail (`docs/agents/guardrails.md`, `AGENTS.md` Always). Not committed.
 - 2026-12-22: Added the Quick Notes popup (`Cmd+.` / `Ctrl+.`; `quick-notes/` in the vault). Typecheck, 65 tests, index and build pass.
 - 2026-12-22: Mentorion is detected by its `/health` service name, checked before every request to it (`app/server/integrations/mentorion.ts`).
-- 2026-12-23: Added logic chains (`app/server/logicChain.ts`, Reader and Logic panel; spec 2b). Typecheck, 87 tests, index and build pass.
+- 2026-12-23: One logic chain per note, a numbered list in `logic_chain` (frontmatter, spec 2b), shown only in the side panel; tabs merged to four. All 9 Nexus-Vault notes with chains are converted.
 - 2026-12-23: Reader works at phone and tablet width (drawers at 960px and below; `NARROW_QUERY` in `app/src/App.tsx` must match `styles.css`).
 - Working tree: verify with `git status --short`; this handoff may be stale.
 

@@ -68,15 +68,9 @@ export function App() {
     section: string;
     seq: number;
   } | null>(null);
-  const [chainJumpRequest, setChainJumpRequest] = useState<{
-    docId: string;
-    chainIndex: number;
-    stepIndex: number | null;
-    seq: number;
-  } | null>(null);
   const [vaults, setVaults] = useState<VaultOption[]>([]);
   const [activeVaultPath, setActiveVaultPath] = useState<string>('');
-  const [rightTab, setRightTab] = useState<RightTab>('comments');
+  const [rightTab, setRightTab] = useState<RightTab>('annotations');
   const [rightPanelOpen, setRightPanelOpen] = useState(() => !isNarrow());
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [graphModeRequest, setGraphModeRequest] = useState<{
@@ -240,17 +234,6 @@ export function App() {
     setJumpRequest((prev) => ({ commentId, seq: (prev?.seq ?? 0) + 1 }));
   }
 
-  function handleJumpToLogicChain(chainIndex: number, stepIndex: number | null) {
-    if (!activeDoc) return;
-    closeDrawers();
-    setChainJumpRequest((prev) => ({
-      docId: activeDoc.id,
-      chainIndex,
-      stepIndex,
-      seq: (prev?.seq ?? 0) + 1,
-    }));
-  }
-
   function handleSelectDoc(docId: string, section?: string) {
     closeDrawers();
     setActiveDocId(docId);
@@ -348,7 +331,7 @@ export function App() {
     const res = await addSentenceComment(activeDoc.id, payload);
     setIndex(res.index);
     setActiveCommentId(res.comment.id);
-    setRightTab('comments');
+    setRightTab('annotations');
     showToast('Saved sentence comment to comments.json');
   }
 
@@ -481,7 +464,6 @@ export function App() {
           activeCommentId={activeCommentId}
           jumpRequest={jumpRequest}
           sectionJumpRequest={sectionJumpRequest}
-          chainJumpRequest={chainJumpRequest}
           rightPanelOpen={rightPanelOpen}
           onToggleRightPanel={() => setRightPanelOpen((o) => !o)}
           onSelectDoc={handleSelectDoc}
@@ -493,7 +475,7 @@ export function App() {
           }}
           onSelectComment={(cid) => {
             setActiveCommentId(cid);
-            setRightTab('comments');
+            setRightTab('annotations');
             setRightPanelOpen(true);
           }}
           onSaveMarkdown={handleSaveMarkdown}
@@ -582,7 +564,6 @@ export function App() {
           onToggleResolveComment={handleToggleResolveComment}
           onDeleteComment={handleDeleteComment}
           onSaveNotes={handleSaveNotes}
-          onJumpToLogicChain={handleJumpToLogicChain}
           onSaveLogicChain={handleSaveLogicChain}
           onInspectConcept={handleInspectConcept}
           onSelectDoc={handleSelectDoc}

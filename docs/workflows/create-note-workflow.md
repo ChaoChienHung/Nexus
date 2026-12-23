@@ -50,7 +50,7 @@ Write standard GitHub-Flavored Markdown (GFM).
 
 ## 備註
 
-- Optional marginalia or follow-up ideas (can also be edited directly from the Reader's `備註` tab).
+- Optional marginalia or follow-up ideas (can also be edited directly from the Reader's `註記` tab).
 ```
 
 ### Frontmatter Field Guide

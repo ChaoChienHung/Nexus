@@ -2,13 +2,13 @@
 
 ## Awaiting review
 
-- [ ] Logic chains in the Reader
-  - **Delivered:** `↓` step blocks in a note are shown as numbered steps, listed in a new Logic panel with jump-to-step, and can be added or edited there. Existing notes work without changes.
-  - **Evidence:** Typecheck, 87 tests, index and build pass; all 12 chains in a copy of Nexus-Vault were recognized, and jump, add, edit, conflict and invalid input were checked in a browser at 1440px, light and dark.
-  - **Review focus:** Whether plain `text` fences with three or more `↓` steps should keep counting as chains.
+- [ ] Logic chain and merged side-panel tabs
+  - **Delivered:** Each note can carry one logic chain as a numbered list in `logic_chain` (frontmatter), shown and edited only in the side panel. The panel has four tabs: 註記 / Annotations (comments and notes), 脈絡 / Context (local graph and logic chain), terms, and Ask. The first two split into equal halves that scroll separately.
+  - **Evidence:** Typecheck, 79 tests, index and build pass; reading, adding, editing with `*` points, conflicts, both languages and phone width checked in a browser. All 9 Nexus-Vault notes with chains were converted; graph links are unchanged.
+  - **Review focus:** The policy iteration and Franco-Prussian War notes had several chains, now condensed to one; the war note's extra facts moved into its prose.
 - [ ] Phone and tablet layout
   - **Delivered:** At 960px and below, the article takes the full width, and the sidebar and right panel become drawers. Terminology, Raw Inbox, the graph and wide formulas fit phone width. Closing the right panel keeps unsaved notes and chains, on desktop too.
-  - **Evidence:** Typecheck, 87 tests, index and build pass; all 122 notes in a copy of Nexus-Vault opened at 375px without widening the page; other views checked at 375px, the article also at 768px and 1440px.
+  - **Evidence:** Typecheck, 79 tests, index and build pass; all 122 notes in a copy of Nexus-Vault opened at 375px without widening the page; other views checked at 375px, the article also at 768px and 1440px.
   - **Review focus:** Try it on a real phone; selecting text to comment and dragging the graph by touch were not tested.
 - [ ] Mentorion detection
   - **Delivered:** Nexus treats an address as Mentorion only when `/health` names the `mentorion` service, and checks this before syncing, generating questions, or forwarding any request. Before, any app at that address counted as Mentorion and could be sent document content.

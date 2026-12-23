@@ -1,45 +1,47 @@
 import { useState } from 'react';
-import { ArrowUp, CornerUpLeft, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { LogicChainSaveError, type LogicChainPayload } from '../api';
 import { UI_COPY, type UiLang } from '../i18n';
-import type { IndexedDocument, LogicChain } from '../../server/types';
+import type { IndexedDocument, LogicChainStep } from '../../server/types';
 
 interface LogicChainPanelProps {
   doc: IndexedDocument;
   lang: UiLang;
-  onJump: (chainIndex: number, stepIndex: number | null) => void;
   onSave: (change: LogicChainPayload) => Promise<void>;
 }
 
 interface DraftStep {
   key: number;
+  /** The step's text, then one `* ` line per parallel point. */
   text: string;
-  via: string;
 }
 
 interface Draft {
-  chain: LogicChain | null;
-  section: string;
+  base: LogicChainStep[];
   steps: DraftStep[];
 }
 
 let nextKey = 0;
-const draftStep = (text = '', via = ''): DraftStep => ({ key: nextKey++, text, via });
+const draftStep = (text = ''): DraftStep => ({ key: nextKey++, text });
 
-export function LogicChainPanel({ doc, lang, onJump, onSave }: LogicChainPanelProps) {
+/** The form scrolls inside half a panel, so the message can start out of view. */
+const scrollToError = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
+
+export function LogicChainPanel({ doc, lang, onSave }: LogicChainPanelProps) {
   const t = UI_COPY[lang];
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function openDraft(chain: LogicChain | null) {
+  function openDraft() {
+    const base = doc.logicChain;
     setError(null);
     setDraft({
-      chain,
-      section: '',
-      steps: chain
-        ? chain.steps.map((s) => draftStep(s.text, s.via))
-        : [draftStep(), draftStep(), draftStep()],
+      base,
+      steps:
+        base.length > 0
+          ? base.map((s) => draftStep([s.text, ...(s.points ?? []).map((p) => `* ${p}`)].join('\n')))
+          : [draftStep(), draftStep(), draftStep()],
     });
   }
 
@@ -55,12 +57,7 @@ export function LogicChainPanel({ doc, lang, onJump, onSave }: LogicChainPanelPr
     setSaving(true);
     setError(null);
     try {
-      await onSave({
-        index: draft.chain?.index ?? null,
-        baseSteps: draft.chain?.steps,
-        section: draft.section,
-        steps: filled.map((s) => ({ text: s.text, via: s.via })),
-      });
+      await onSave({ base: draft.base, steps: filled.map((s) => s.text) });
       setDraft(null);
     } catch (err) {
       const status = err instanceof LogicChainSaveError ? err.status : 0;
@@ -79,9 +76,6 @@ export function LogicChainPanel({ doc, lang, onJump, onSave }: LogicChainPanelPr
   }
 
   if (draft) {
-    const sections = Array.from(new Set(doc.sections.map((s) => s.heading))).filter(
-      (h) => !/^(備註|Notes)$/.test(h),
-    );
     return (
       <form
         className="logic-chain-editor"
@@ -96,43 +90,8 @@ export function LogicChainPanel({ doc, lang, onJump, onSave }: LogicChainPanelPr
           }
         }}
       >
-        <div className="panel-heading">{draft.chain ? t.logicChainEdit : t.logicChainAdd}</div>
-
-        {!draft.chain && (
-          <label className="logic-chain-field">
-            <span>{t.logicChainPlacement}</span>
-            <select
-              value={draft.section}
-              onChange={(e) => setDraft({ ...draft, section: e.target.value })}
-            >
-              <option value="">{t.logicChainPlacementEnd}</option>
-              {sections.map((heading) => (
-                <option key={heading} value={heading}>
-                  {heading}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-
         {draft.steps.map((step, i) => (
           <div key={step.key} className="logic-chain-edit-step">
-            {i > 0 && (
-              <div className="logic-chain-edit-via">
-                <span aria-hidden="true">↓</span>
-                <input
-                  type="text"
-                  value={step.via}
-                  placeholder={t.logicChainViaPlaceholder}
-                  aria-label={t.logicChainViaLabel(i + 1)}
-                  onChange={(e) =>
-                    changeSteps((steps) =>
-                      steps.map((s) => (s.key === step.key ? { ...s, via: e.target.value } : s)),
-                    )
-                  }
-                />
-              </div>
-            )}
             <div className="logic-chain-edit-row">
               <textarea
                 rows={2}
@@ -187,7 +146,7 @@ export function LogicChainPanel({ doc, lang, onJump, onSave }: LogicChainPanelPr
         </button>
 
         {error && (
-          <p className="logic-chain-error" role="alert">
+          <p ref={scrollToError} className="logic-chain-error" role="alert">
             {error}
           </p>
         )}
@@ -203,46 +162,30 @@ export function LogicChainPanel({ doc, lang, onJump, onSave }: LogicChainPanelPr
     );
   }
 
+  const hasChain = doc.logicChain.length > 0;
   return (
     <>
-      {doc.logicChains.length === 0 && <div className="panel-empty">{t.logicChainEmpty}</div>}
-      {doc.logicChains.map((chain) => (
-        <section key={chain.index} className="panel-section">
-          <div className="logic-chain-card-head">
-            <button
-              type="button"
-              className="logic-chain-card-title"
-              title={t.logicChainJump}
-              onClick={() => onJump(chain.index, null)}
-            >
-              <span>{chain.section || doc.title}</span>
-              <CornerUpLeft size={13} />
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              title={t.logicChainEdit}
-              aria-label={`${t.logicChainEdit}: ${chain.section || doc.title}`}
-              onClick={() => openDraft(chain)}
-            >
-              <Pencil size={14} />
-            </button>
-          </div>
-          <ol className="logic-chain-outline">
-            {chain.steps.map((step, i) => (
-              <li key={i}>
-                {step.via && <span className="logic-chain-outline-via">{step.via}</span>}
-                <button type="button" onClick={() => onJump(chain.index, i)}>
-                  {step.text}
-                </button>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ))}
-      <button type="button" className="btn logic-chain-new" onClick={() => openDraft(null)}>
-        <Plus size={15} />
-        {t.logicChainAdd}
+      {hasChain ? (
+        <ol className="logic-chain-outline">
+          {doc.logicChain.map((step, i) => (
+            <li key={i}>
+              <div className="logic-chain-outline-step">{step.text}</div>
+              {step.points && (
+                <ul className="logic-chain-points">
+                  {step.points.map((point, j) => (
+                    <li key={j}>{point}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div className="panel-empty">{t.logicChainEmpty}</div>
+      )}
+      <button type="button" className="btn logic-chain-new" onClick={openDraft}>
+        {hasChain ? <Pencil size={14} /> : <Plus size={15} />}
+        {hasChain ? t.logicChainEdit : t.logicChainAdd}
       </button>
     </>
   );

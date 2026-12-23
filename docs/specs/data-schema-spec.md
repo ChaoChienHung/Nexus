@@ -69,24 +69,24 @@ updated: 2026-11-21
 
 ---
 
-## 2b. Logic Chains (fenced blocks in `index.md`)
+## 2b. Logic Chain (`logic_chain` in the frontmatter)
 
-A logic chain is a step-by-step argument written in the note itself; nothing is stored elsewhere. `app/server/logicChain.ts` is the only parser and writer, shared by the Indexer, the API, and the Reader.
+A note may carry one logic chain: the step-by-step argument behind it. The Reader shows it in the side panel, not in the article.
 
-````markdown
-```logic-chain
-Fact or constraint
-        ↓ why the next step follows (optional)
-Problem it causes
-        ↓
-Conclusion
+```yaml
+logic_chain: |
+  1. Fact or constraint
+  2. Problem with several causes
+     * parallel cause or option
+     * another one
+  3. Conclusion
 ```
-````
 
-- **Steps** are the lines between arrow lines and may span several lines. An **arrow line** starts with `↓`; text after it is the label of that transition. Step text is literal: Markdown, links, and LaTeX inside it are not rendered.
-- **Fences**: `logic-chain` needs at least 2 steps. An unlabeled, `text`, `txt`, or `plaintext` fence also counts when it has at least 3 steps and no box-drawing characters, so older notes work unchanged. The fence must start at the beginning of a line. Inline `→` chains stay prose.
-- **Index**: `documents[].logicChains[]` holds `{ index, section, steps: [{ text, via? }] }`, where `section` is the nearest `##`–`####` heading above the chain. The `nexus-query` `doc` command returns the same field.
-- **Writes**: `PUT /api/docs/:docId/logic-chains` with `{ index, baseSteps, steps }` replaces one fence (relabeling it `logic-chain`); `index: null` plus an optional `section` inserts a new one at the end of that section's own text, or above `## 備註`. Other bytes stay as they are, apart from blank lines at the insertion point. If the chain no longer matches `baseSteps`, or the section is gone, the API answers 409 and writes nothing.
+- **One line of argument per note.** Numbers are the order; indented `*` lines are parallel causes or options inside one step, one level deep. Describe a loop in words ("back to step 2"). If a note cannot be reduced to one line, it probably covers more than one topic; draw real networks as a diagram in the article.
+- Keep the `|`: it lets steps contain colons, quotes, and formulas without YAML escaping. Text is literal; Markdown, links, and LaTeX are not rendered.
+- A chain needs at least 2 steps. An indented line without `*` continues the line above it. A malformed value gives an Indexer warning and is not shown.
+- **Index**: `documents[].logicChain` is `[{ text, points? }]`, empty when there is none. The `nexus-query` `doc` command returns it too.
+- **Writes**: `app/server/logicChain.ts` is the only parser and writer. `PUT /api/docs/:docId/logic-chain` with `{ base, steps }` adds or replaces the chain and leaves the rest of the file as it is. `steps` are texts in which a line starting with `*` is a point. If the note's chain no longer equals `base`, or is malformed, the API answers 409 and writes nothing.
 
 ---
 

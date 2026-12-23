@@ -5,7 +5,7 @@ import type {
   DocStatus,
   GraphEdge,
   IndexedDocument,
-  LogicChain,
+  LogicChainStep,
   NexusIndex,
   OntologyConcept,
   SentenceComment,
@@ -129,7 +129,7 @@ export interface DocumentDetailResult {
   backlinks: string[];
   created?: string;
   updated?: string;
-  logicChains: LogicChain[];
+  logicChain: LogicChainStep[];
   body: string;
   notesSection: string;
   comments?: SentenceComment[];
@@ -741,7 +741,7 @@ export function getDocumentDetail(
     backlinks: doc.backlinks,
     created: doc.created,
     updated: doc.updated,
-    logicChains: doc.logicChains,
+    logicChain: doc.logicChain,
     body: doc.body,
     notesSection: doc.notesSection,
   };

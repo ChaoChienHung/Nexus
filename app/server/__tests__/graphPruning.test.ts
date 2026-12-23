@@ -17,7 +17,7 @@ function makeDoc(id: string, title: string, body: string, concepts: string[], re
     rawMarkdown: body,
     body,
     notesSection: '',
-    logicChains: [],
+    logicChain: [],
     sections: [],
     rawSources: [],
     concepts,

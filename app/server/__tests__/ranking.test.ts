@@ -13,7 +13,7 @@ function makeDoc(partial: Partial<IndexedDocument> & { id: string; title: string
     frontmatter: { id: partial.id, title: partial.title },
     rawMarkdown: partial.body,
     notesSection: '',
-    logicChains: [],
+    logicChain: [],
     sections: [],
     rawSources: [],
     concepts: [],

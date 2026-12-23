@@ -1,217 +1,130 @@
-import type { LogicChain, LogicChainStep } from './types';
+import matter from 'gray-matter';
+import type { LogicChainStep } from './types';
 
 /**
- * Logic chains are fenced blocks in the note itself: one step per paragraph, separated by a line
- * holding only `↓` (optionally followed by a short label for that transition). Shared by the
- * Indexer, the writer and the Reader, so all three number the chains the same way.
+ * A note has at most one logic chain, a numbered list in its frontmatter:
+ *
+ *     logic_chain: |
+ *       1. First step
+ *       2. Second step
+ *          * parallel cause or option
+ *          * another one
+ *       3. Conclusion
  */
 
-export const LOGIC_CHAIN_FENCE = 'logic-chain';
-
-/** Unlabeled and `text` fences count too: notes written before this feature already use them. */
-const PLAIN_FENCES = new Set(['', 'text', 'txt', 'plaintext']);
-const ARROW_LINE_RE = /^[ \t]*(?:↓|⬇\uFE0F?)[ \t]*(.*?)[ \t]*$/;
-const BOX_DRAWING_RE = /[\u2500-\u257F]/;
-const FENCE_OPEN_RE = /^(`{3,}|~{3,})[ \t]*([^`]*?)[ \t]*$/;
-
-export interface LogicChainBlock extends LogicChain {
-  /** Offsets of the whole fence (without its final line break) in the parsed text. */
-  start: number;
-  end: number;
-}
+const KEY_RE = /^logic_chain[ \t]*:/;
+const STEP_RE = /^\d+\.[ \t]+(\S.*)$/;
+const POINT_RE = /^[ \t]+[*-][ \t]+(\S.*)$/;
+const FRONTMATTER_RE = /^(\uFEFF?---\r?\n)([\s\S]*?)(\r?\n---(?:\r?\n|$))/;
+/** YAML refuses these, so writing one would make the note unreadable. */
+// eslint-disable-next-line no-control-regex
+const CONTROL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\uFFFE\uFFFF]/g;
 
 export class LogicChainError extends Error {
   constructor(
-    readonly statusCode: 400 | 404 | 409,
+    readonly statusCode: 400 | 409,
     message: string,
   ) {
     super(message);
   }
 }
 
-function parseSteps(lines: string[]): LogicChainStep[] | null {
+/** Reads the `logic_chain` value: `[]` when there is none, `null` when it is malformed. */
+export function parseLogicChain(value: unknown): LogicChainStep[] | null {
+  if (value === undefined || value === null || value === '') return [];
+  if (typeof value !== 'string') return null;
+
   const steps: LogicChainStep[] = [];
-  let buffer: string[] = [];
-  let via = '';
-
-  const flush = (): boolean => {
-    const text = dedent(buffer);
-    buffer = [];
-    if (!text) return false;
-    steps.push(via ? { text, via } : { text });
-    return true;
-  };
-
-  for (const line of lines) {
-    const arrow = line.match(ARROW_LINE_RE);
-    if (!arrow) {
-      buffer.push(line);
+  for (const line of value.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const step = line.match(STEP_RE);
+    if (step) {
+      steps.push({ text: step[1].trimEnd() });
       continue;
     }
-    if (!flush()) return null;
-    via = arrow[1];
-  }
-  return flush() ? steps : null;
-}
-
-function dedent(lines: string[]): string {
-  const filled = lines.filter((l) => l.trim());
-  if (filled.length === 0) return '';
-  const indent = Math.min(...filled.map((l) => l.length - l.trimStart().length));
-  return lines
-    .map((l) => l.slice(indent).trimEnd())
-    .join('\n')
-    .replace(/^\n+|\n+$/g, '');
-}
-
-/** Finds every logic chain in Markdown, in document order. */
-export function findLogicChains(markdown: string): LogicChainBlock[] {
-  const blocks: LogicChainBlock[] = [];
-  let heading = '';
-  let fence: { mark: string; info: string; start: number; lines: string[] } | null = null;
-  let offset = 0;
-
-  for (const rawLine of markdown.split('\n')) {
-    const line = rawLine.replace(/\r$/, '');
-    const lineStart = offset;
-    offset += rawLine.length + 1;
-
-    if (fence) {
-      const closing = line.match(/^ {0,3}(`{3,}|~{3,})[ \t]*$/);
-      if (!closing || closing[1][0] !== fence.mark[0] || closing[1].length < fence.mark.length) {
-        fence.lines.push(line);
-        continue;
-      }
-      const explicit = fence.info === LOGIC_CHAIN_FENCE;
-      const body = fence.lines.join('\n');
-      if (explicit || (PLAIN_FENCES.has(fence.info) && !BOX_DRAWING_RE.test(body))) {
-        const steps = parseSteps(fence.lines);
-        if (steps && steps.length >= (explicit ? 2 : 3)) {
-          blocks.push({
-            index: blocks.length,
-            section: heading,
-            steps,
-            start: fence.start,
-            end: lineStart + line.length,
-          });
-        }
-      }
-      fence = null;
-      continue;
+    const current = steps[steps.length - 1];
+    if (!current || !/^[ \t]/.test(line)) return null;
+    const point = line.match(POINT_RE);
+    if (point) {
+      (current.points ??= []).push(point[1].trimEnd());
+    } else if (current.points) {
+      current.points[current.points.length - 1] += `\n${line.trim()}`;
+    } else {
+      current.text += `\n${line.trim()}`;
     }
-
-    const open = line.match(FENCE_OPEN_RE);
-    if (open) {
-      fence = { mark: open[1], info: open[2].toLowerCase(), start: lineStart, lines: [] };
-      continue;
-    }
-    const headingMatch = line.match(/^#{2,4}[ \t]+(.+?)[ \t]*#*$/);
-    if (headingMatch) heading = headingMatch[1].trim();
   }
-
-  return blocks;
+  return steps.length >= 2 ? steps : null;
 }
 
-export function extractLogicChains(markdown: string): LogicChain[] {
-  return findLogicChains(markdown).map(({ index, section, steps }) => ({ index, section, steps }));
-}
-
-/** Validates untrusted steps; anything that would not read back as the same chain is refused. */
-export function normalizeLogicChainSteps(value: unknown): LogicChainStep[] {
-  if (!Array.isArray(value)) throw new LogicChainError(400, 'steps must be an array');
-  const steps = value.map((item): LogicChainStep => {
-    const raw = (item ?? {}) as { text?: unknown; via?: unknown };
-    const text = typeof raw.text === 'string' ? dedent(raw.text.replace(/\r\n?/g, '\n').split('\n')) : '';
-    const via = typeof raw.via === 'string' ? raw.via.replace(/\s+/g, ' ').trim() : '';
-    if (!text) throw new LogicChainError(400, 'Every step needs text');
-    return via ? { text, via } : { text };
-  });
-  if (steps.length < 2) throw new LogicChainError(400, 'A logic chain needs at least two steps');
-  delete steps[0].via;
-
-  const readBack = extractLogicChains(serializeLogicChain(steps));
-  if (readBack.length !== 1 || !sameSteps(readBack[0].steps, steps)) {
-    throw new LogicChainError(400, 'A step cannot contain a ``` fence or a line starting with ↓');
-  }
-  return steps;
-}
-
-export function serializeLogicChain(steps: LogicChainStep[]): string {
-  const body = steps
-    .map((s, i) => (i === 0 ? s.text : `        ↓${s.via ? ` ${s.via}` : ''}\n${s.text}`))
+/** `steps` are the texts as typed, in which a line starting with `*` is a parallel point. */
+function serialize(steps: string[]): string {
+  return steps
+    .map((text, i) => {
+      const [first, ...rest] = text.split('\n');
+      const marker = `${i + 1}. `;
+      const indent = ' '.repeat(marker.length);
+      return [`  ${marker}${first}`, ...rest.map((l) => `  ${indent}${l}`)].join('\n');
+    })
     .join('\n');
-  return `\`\`\`${LOGIC_CHAIN_FENCE}\n${body}\n\`\`\``;
 }
 
-export function sameSteps(a: LogicChainStep[], b: LogicChainStep[]): boolean {
-  return (
-    a.length === b.length &&
-    a.every((s, i) => s.text === b[i].text && (s.via ?? '') === (b[i].via ?? ''))
+/** Validates untrusted input and returns the lines to store under `logic_chain`. */
+function normalizeSteps(steps: unknown): string[] {
+  if (!Array.isArray(steps)) throw new LogicChainError(400, 'steps must be an array');
+  const clean = steps.map((step) =>
+    typeof step === 'string'
+      ? step
+          .replace(/\r\n?/g, '\n')
+          .replace(CONTROL_RE, '')
+          .split('\n')
+          .map((l) => l.trim().replace(/^[*-][ \t]+/, '* '))
+          .filter(Boolean)
+          .join('\n')
+      : '',
   );
-}
-
-function bodyOffset(raw: string): number {
-  const match = raw.match(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/);
-  return match ? match[0].length : 0;
+  if (clean.length < 2) throw new LogicChainError(400, 'A logic chain needs at least two steps');
+  if (clean.some((s) => !s || /^\*(?: |$)/.test(s))) {
+    throw new LogicChainError(400, 'Every step needs a line of text before its * points');
+  }
+  return clean;
 }
 
 export interface LogicChainChange {
-  /** Chain to replace; `null` adds a new one. */
-  index: number | null;
-  /** Steps the editor started from; a mismatch means the note changed elsewhere. */
-  baseSteps?: LogicChainStep[];
-  steps: LogicChainStep[];
-  /** For a new chain: heading whose section it is appended to; empty = end of the main body. */
-  section?: string;
+  /** The chain the editor started from (`[]` for none); a mismatch means the note changed. */
+  base: unknown;
+  steps: unknown;
 }
 
-/** Replaces or inserts one chain, leaving every other byte of the note untouched. */
+/** Adds or replaces the chain, leaving the rest of the file untouched. */
 export function applyLogicChainChange(raw: string, change: LogicChainChange): string {
+  const steps = normalizeSteps(change.steps);
   const eol = raw.includes('\r\n') ? '\r\n' : '\n';
-  const fence = serializeLogicChain(change.steps).split('\n').join(eol);
-  const base = bodyOffset(raw);
-  const body = raw.slice(base);
-
-  if (change.index !== null) {
-    const block = findLogicChains(body)[change.index];
-    if (!block || !change.baseSteps || !sameSteps(block.steps, change.baseSteps)) {
-      throw new LogicChainError(409, 'The note changed since this logic chain was opened');
-    }
-    return raw.slice(0, base + block.start) + fence + raw.slice(base + block.end);
+  const current = parseLogicChain(matter(raw).data.logic_chain);
+  if (current === null || JSON.stringify(current) !== JSON.stringify(change.base)) {
+    throw new LogicChainError(409, 'The note changed since this logic chain was opened');
   }
 
-  const at = base + insertionOffset(body, change.section?.trim() ?? '');
-  const before = raw.slice(0, at).replace(/\s+$/, '');
-  const after = raw.slice(at).replace(/^\s+/, '');
-  const tail = after ? `${eol}${eol}${after}` : eol;
-  return `${before}${eol}${eol}${fence}${tail}`;
-}
-
-/** End of the section's own text (before its first subheading), or the end of the main body. */
-function insertionOffset(body: string, section: string): number {
-  const headings: Array<{ text: string; level: number; offset: number }> = [];
-  let mark = '';
-  let offset = 0;
-  for (const rawLine of body.split('\n')) {
-    const line = rawLine.replace(/\r$/, '');
-    const fence = line.match(/^ {0,3}(`{3,}|~{3,})/);
-    if (mark) {
-      if (fence && fence[1][0] === mark[0] && fence[1].length >= mark.length) mark = '';
-    } else if (fence) {
-      mark = fence[1];
+  const block = ['logic_chain: |', ...serialize(steps).split('\n')];
+  const fm = raw.match(FRONTMATTER_RE);
+  let next: string;
+  if (!fm) {
+    next = ['---', ...block, '---', '', raw].join(eol);
+  } else {
+    const lines = fm[2].split(/\r?\n/);
+    const start = lines.findIndex((l) => KEY_RE.test(l));
+    if (start === -1) {
+      lines.push(...block);
     } else {
-      const heading = line.match(/^(#{1,6})[ \t]+(.+?)[ \t]*#*$/);
-      if (heading) headings.push({ text: heading[2].trim(), level: heading[1].length, offset });
+      let end = start + 1;
+      while (end < lines.length && (!lines[end].trim() || /^[ \t]/.test(lines[end]))) end++;
+      while (!lines[end - 1].trim()) end--;
+      lines.splice(start, end - start, ...block);
     }
-    offset += rawLine.length + 1;
+    next = `${fm[1]}${lines.join(eol)}${fm[3]}${raw.slice(fm[0].length)}`;
   }
 
-  if (section) {
-    const i = headings.findIndex((h) => h.level > 1 && h.text === section);
-    if (i === -1) throw new LogicChainError(409, `Section not found: ${section}`);
-    return headings[i + 1]?.offset ?? body.length;
+  if (parseLogicChain(matter(next).data.logic_chain)?.length !== steps.length) {
+    throw new LogicChainError(400, 'This logic chain cannot be stored in the frontmatter');
   }
-  // The notes area is the reader's own space, so a new chain goes above it.
-  const notes = headings.find((h) => h.level === 2 && /^(備註|Notes)$/.test(h.text));
-  return notes?.offset ?? body.length;
+  return next;
 }

@@ -31,7 +31,7 @@ import type {
   SentenceComment,
 } from '../../server/types';
 
-export type RightTab = 'comments' | 'notes' | 'chains' | 'concept' | 'ask';
+export type RightTab = 'annotations' | 'structure' | 'concept' | 'ask';
 
 interface RightPanelProps {
   doc: IndexedDocument;
@@ -56,7 +56,6 @@ interface RightPanelProps {
   onToggleResolveComment: (comment: SentenceComment) => Promise<void>;
   onDeleteComment: (commentId: string) => Promise<void>;
   onSaveNotes: (notes: string) => Promise<void>;
-  onJumpToLogicChain: (chainIndex: number, stepIndex: number | null) => void;
   onSaveLogicChain: (change: LogicChainPayload) => Promise<void>;
   onInspectConcept: (conceptId: string | null) => void;
   onSelectDoc: (docId: string, section?: string) => void;
@@ -87,7 +86,6 @@ export function RightPanel({
   onToggleResolveComment,
   onDeleteComment,
   onSaveNotes,
-  onJumpToLogicChain,
   onSaveLogicChain,
   onInspectConcept,
   onSelectDoc,
@@ -128,7 +126,7 @@ export function RightPanel({
   }, [doc.id, doc.notesSection]);
 
   useEffect(() => {
-    if (activeTab !== 'comments' || !activeCommentId || !bodyRef.current) return;
+    if (activeTab !== 'annotations' || !activeCommentId || !bodyRef.current) return;
     const card = bodyRef.current.querySelector<HTMLElement>(
       `[data-comment-card-id="${CSS.escape(activeCommentId)}"]`,
     );
@@ -167,26 +165,17 @@ export function RightPanel({
       <div className="right-tabs-wrap">
         <div className="right-tabs">
           <button
-            className={`right-tab ${activeTab === 'comments' ? 'active' : ''}`}
-            onClick={() => onChangeTab('comments')}
+            className={`right-tab ${activeTab === 'annotations' ? 'active' : ''}`}
+            onClick={() => onChangeTab('annotations')}
           >
-            {t.comments}
+            {t.annotationsTab}
             {openCommentsCount > 0 && <span className="badge-count">{openCommentsCount}</span>}
           </button>
           <button
-            className={`right-tab ${activeTab === 'notes' ? 'active' : ''}`}
-            onClick={() => onChangeTab('notes')}
+            className={`right-tab ${activeTab === 'structure' ? 'active' : ''}`}
+            onClick={() => onChangeTab('structure')}
           >
-            {t.notes}
-          </button>
-          <button
-            className={`right-tab ${activeTab === 'chains' ? 'active' : ''}`}
-            onClick={() => onChangeTab('chains')}
-          >
-            {t.logicChainTab}
-            {doc.logicChains.length > 0 && (
-              <span className="badge-count">{doc.logicChains.length}</span>
-            )}
+            {t.structureTab}
           </button>
           <button
             className={`right-tab ${activeTab === 'concept' ? 'active' : ''}`}
@@ -207,103 +196,96 @@ export function RightPanel({
         </div>
       </div>
 
-      <div className="right-body" ref={bodyRef}>
-        {activeTab === 'comments' && (
+      <div
+        className={`right-body ${activeTab === 'annotations' || activeTab === 'structure' ? 'split' : ''}`}
+        ref={bodyRef}
+      >
+        {activeTab === 'annotations' && (
           <>
-            {doc.comments.length === 0 ? (
-              <div className="panel-empty">{t.noComments}</div>
-            ) : (
-              doc.comments.map((cmt) => (
-                <div
-                  key={cmt.id}
-                  data-comment-card-id={cmt.id}
-                  className={`comment-card ${cmt.id === activeCommentId ? 'active' : ''} ${cmt.resolved ? 'resolved' : ''}`}
-                  onClick={() => onSelectComment(cmt.id)}
-                >
-                  <button
-                    type="button"
-                    className="comment-quote-link"
-                    title="Jump to cited sentence"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelectComment(cmt.id);
-                    }}
+            <section className="split-pane">
+              <h2 className="panel-heading">{t.comments}</h2>
+              {doc.comments.length === 0 ? (
+                <div className="panel-empty">{t.noComments}</div>
+              ) : (
+                doc.comments.map((cmt) => (
+                  <div
+                    key={cmt.id}
+                    data-comment-card-id={cmt.id}
+                    className={`comment-card ${cmt.id === activeCommentId ? 'active' : ''} ${cmt.resolved ? 'resolved' : ''}`}
+                    onClick={() => onSelectComment(cmt.id)}
                   >
-                    <span className="comment-quote-text">{cmt.quote}</span>
-                    <CornerUpLeft size={13} className="comment-jump-icon" />
-                  </button>
-                  <div className="comment-text">{cmt.body}</div>
-                  <div className="comment-actions">
-                    <span>{cmt.created_at.slice(0, 10)}</span>
-                    <div style={{ display: 'flex', gap: 2 }}>
-                      <button
-                        className="icon-btn"
-                        title={cmt.resolved ? 'Reopen' : 'Resolve'}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void onToggleResolveComment(cmt);
-                        }}
-                      >
-                        {cmt.resolved ? <CheckCircle2 size={16} style={{ color: 'var(--doc-color)' }} /> : <Circle size={16} />}
-                      </button>
-                      <button
-                        className="icon-btn"
-                        title="Delete comment"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void onDeleteComment(cmt.id);
-                        }}
-                      >
-                        <Trash2 size={16} />
-                      </button>
+                    <button
+                      type="button"
+                      className="comment-quote-link"
+                      title="Jump to cited sentence"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectComment(cmt.id);
+                      }}
+                    >
+                      <span className="comment-quote-text">{cmt.quote}</span>
+                      <CornerUpLeft size={13} className="comment-jump-icon" />
+                    </button>
+                    <div className="comment-text">{cmt.body}</div>
+                    <div className="comment-actions">
+                      <span>{cmt.created_at.slice(0, 10)}</span>
+                      <div style={{ display: 'flex', gap: 2 }}>
+                        <button
+                          className="icon-btn"
+                          title={cmt.resolved ? 'Reopen' : 'Resolve'}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void onToggleResolveComment(cmt);
+                          }}
+                        >
+                          {cmt.resolved ? <CheckCircle2 size={16} style={{ color: 'var(--doc-color)' }} /> : <Circle size={16} />}
+                        </button>
+                        <button
+                          className="icon-btn"
+                          title="Delete comment"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void onDeleteComment(cmt.id);
+                          }}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))
-            )}
+                ))
+              )}
+            </section>
+            <section className="split-pane notes-section">
+              <h2 className="panel-heading">{t.notes}</h2>
+              <textarea
+                className="notes-textarea"
+                placeholder={t.notesPlaceholder}
+                value={notesDraft}
+                onChange={(e) => setNotesDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+                    e.preventDefault();
+                    void handleSaveNotes();
+                  }
+                }}
+              />
+              {notesDirty && (
+                <button
+                  className="btn btn-primary"
+                  style={{ justifyContent: 'center' }}
+                  disabled={savingNotes}
+                  onClick={() => void handleSaveNotes()}
+                >
+                  {savingNotes ? t.saving : t.saveNotes}
+                </button>
+              )}
+            </section>
           </>
         )}
 
-        {activeTab === 'notes' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14, flex: 1 }}>
-            <textarea
-              className="notes-textarea"
-              placeholder={t.notesPlaceholder}
-              value={notesDraft}
-              onChange={(e) => setNotesDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
-                  e.preventDefault();
-                  void handleSaveNotes();
-                }
-              }}
-            />
-            {notesDirty && (
-              <button
-                className="btn btn-primary"
-                style={{ justifyContent: 'center' }}
-                disabled={savingNotes}
-                onClick={() => void handleSaveNotes()}
-              >
-                {savingNotes ? t.saving : t.saveNotes}
-              </button>
-            )}
-          </div>
-        )}
-
-        {/* Stays mounted so an unsaved chain survives switching tabs */}
-        <div className="logic-chain-panel" hidden={activeTab !== 'chains'}>
-          <LogicChainPanel
-            key={doc.id}
-            doc={doc}
-            lang={lang}
-            onJump={onJumpToLogicChain}
-            onSave={onSaveLogicChain}
-          />
-        </div>
-
-        {activeTab === 'concept' && (
-          <>
+        {activeTab === 'structure' && (
+          <section className="split-pane">
             <LocalKnowledgeGraph
               doc={doc}
               nodes={graphNodes}
@@ -317,7 +299,21 @@ export function RightPanel({
               onSelectDoc={(targetDocId) => onSelectDoc(targetDocId)}
               onOpenFullLocalGraph={onOpenLocalGraph}
             />
+          </section>
+        )}
+        {/* Stays mounted so an unsaved chain survives switching tabs */}
+        <section className="split-pane logic-chain-panel" hidden={activeTab !== 'structure'}>
+          <h2 className="panel-heading">{t.logicChain}</h2>
+          <LogicChainPanel
+            key={doc.id}
+            doc={doc}
+            lang={lang}
+            onSave={onSaveLogicChain}
+          />
+        </section>
 
+        {activeTab === 'concept' && (
+          <>
             {!activeConcept ? (
               docTermIds.length === 0 ? (
                 <div className="panel-empty">{t.noLinkedTerms}</div>

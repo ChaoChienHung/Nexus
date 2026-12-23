@@ -142,11 +142,10 @@ export async function saveDocumentMarkdown(
 }
 
 export interface LogicChainPayload {
-  /** Chain to replace; `null` adds a new one. */
-  index: number | null;
-  baseSteps?: LogicChainStep[];
-  steps: LogicChainStep[];
-  section?: string;
+  /** The chain as it was when editing started. */
+  base: LogicChainStep[];
+  /** One text per step; a line starting with `*` is a parallel point. */
+  steps: string[];
 }
 
 export class LogicChainSaveError extends Error {
@@ -162,7 +161,7 @@ export async function saveLogicChain(
   docId: string,
   change: LogicChainPayload,
 ): Promise<NexusIndex> {
-  const res = await fetch(`/api/docs/${encodeURIComponent(docId)}/logic-chains`, {
+  const res = await fetch(`/api/docs/${encodeURIComponent(docId)}/logic-chain`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(change),

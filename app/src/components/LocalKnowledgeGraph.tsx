@@ -275,7 +275,7 @@ export function LocalKnowledgeGraph({
   const showAllLabels = subgraph.nodes.length <= 10;
 
   return (
-    <section className="local-graph-card" aria-label={t.localGraphTitle}>
+    <section className={`local-graph-card ${collapsed ? 'collapsed' : ''}`} aria-label={t.localGraphTitle}>
       <div className="local-graph-header">
         <button
           type="button"
@@ -346,6 +346,7 @@ export function LocalKnowledgeGraph({
               )}
 
               <svg
+                className="local-graph-svg"
                 ref={svgRef}
                 viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
                 width="100%"
@@ -367,14 +368,17 @@ export function LocalKnowledgeGraph({
                   const dx = e.clientX - panning.startX;
                   const dy = e.clientY - panning.startY;
                   const rect = svgRef.current?.getBoundingClientRect();
-                  const scaleX = rect && rect.width > 0 ? VIEW_W / rect.width : 1;
-                  const scaleY = rect && rect.height > 0 ? VIEW_H / rect.height : 1;
+                  // The viewBox is fitted whole, so both axes share the tighter scale
+                  const scale =
+                    rect && rect.width > 0 && rect.height > 0
+                      ? Math.max(VIEW_W / rect.width, VIEW_H / rect.height)
+                      : 1;
                   if (!panning.moved && Math.hypot(dx, dy) > 4) {
                     setPanning({ ...panning, moved: true });
                   }
                   setPan({
-                    x: panning.origX + dx * scaleX,
-                    y: panning.origY + dy * scaleY,
+                    x: panning.origX + dx * scale,
+                    y: panning.origY + dy * scale,
                   });
                 }}
                 onPointerUp={() => setPanning(null)}

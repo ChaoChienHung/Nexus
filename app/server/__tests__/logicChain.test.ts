@@ -1,42 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import {
-  applyLogicChainChange,
-  extractLogicChains,
-  findLogicChains,
-  LogicChainError,
-  normalizeLogicChainSteps,
-  serializeLogicChain,
-} from '../logicChain';
+import { applyLogicChainChange, LogicChainError, parseLogicChain } from '../logicChain';
+import { parseDocumentMarkdown, updateDocumentReviewStatus, updateNotesSection } from '../markdown';
 
-const F = '```';
-const NOTE = `---
+const CHAIN = `logic_chain: |
+  1. V(s) = E[R]: "quoted" # not a comment
+  2. Three causes
+     continued
+     * one: a
+     * two
+       still two
+  3. Conclusion
+`;
+const HEAD = `---
 id: doc.demo
 title: "Demo"   # keep this comment
+`;
+const TAIL = `status: seed
 ---
 
 # Demo
 
-${F}text
-Fact
-↓
-Problem
-second line
-        ↓ because
-Conclusion
-${F}
-
-## Details
-
-Prose → inline arrows stay prose.
-
-### Deeper
-
-Deep text.
+1. An ordinary list
+   * stays here
 
 ## 備註
 
 My notes
 `;
+const NOTE = HEAD + CHAIN + TAIL;
+const STEPS = [
+  { text: 'V(s) = E[R]: "quoted" # not a comment' },
+  { text: 'Three causes\ncontinued', points: ['one: a', 'two\nstill two'] },
+  { text: 'Conclusion' },
+];
+const crlf = (s: string) => s.replace(/\n/g, '\r\n');
 
 function statusOf(run: () => unknown): number | undefined {
   try {
@@ -48,101 +45,73 @@ function statusOf(run: () => unknown): number | undefined {
   return undefined;
 }
 
-describe('findLogicChains', () => {
-  it('reads steps, multi-line text and transition labels from existing text fences', () => {
-    expect(extractLogicChains(NOTE)).toEqual([
-      {
-        index: 0,
-        section: '',
-        steps: [{ text: 'Fact' }, { text: 'Problem\nsecond line' }, { text: 'Conclusion', via: 'because' }],
-      },
-    ]);
+describe('reading the logic chain', () => {
+  it.each([
+    ['LF', NOTE],
+    ['CRLF', crlf(NOTE)],
+  ])('reads steps and parallel points from the frontmatter (%s)', (_name, raw) => {
+    const doc = parseDocumentMarkdown(raw);
+    expect(doc.logicChain).toEqual(STEPS);
+    expect(doc.body).not.toContain('Three causes');
+    expect(doc.body).toContain('An ordinary list');
   });
 
-  it('reports offsets that cover exactly the fence, with CRLF too', () => {
-    for (const text of [NOTE, NOTE.replace(/\n/g, '\r\n')]) {
-      const [block] = findLogicChains(text);
-      const slice = text.slice(block.start, block.end);
-      expect(slice.startsWith('```text')).toBe(true);
-      expect(slice.endsWith('Conclusion\r\n```') || slice.endsWith('Conclusion\n```')).toBe(true);
+  it('is empty without the field and null when malformed', () => {
+    expect(parseDocumentMarkdown(HEAD + TAIL).logicChain).toEqual([]);
+    for (const bad of [['a', 'b'], '1. only one', 'intro\n1. a\n2. b', '1. a\n* b\n2. c', '1. a 2. b']) {
+      expect(parseLogicChain(bad)).toBeNull();
     }
   });
 
-  it('names the nearest heading and numbers chains in order', () => {
-    const chain = `${F}\na\n↓\nb\n↓\nc\n${F}`;
-    const found = extractLogicChains(`## One\n\n${chain}\n\n### Two\n\n${chain}\n`);
-    expect(found.map((c) => [c.index, c.section])).toEqual([[0, 'One'], [1, 'Two']]);
-  });
-
-  it.each([
-    ['two steps without the explicit label', `${F}text\na\n↓\nb\n${F}`],
-    ['a box drawing', `${F}text\n┌──┐\n↓\nb\n↓\nc\n${F}`],
-    ['a code language', `${F}python\na\n↓\nb\n↓\nc\n${F}`],
-    ['an empty step', `${F}text\na\n↓\n↓\nb\n↓\nc\n${F}`],
-    ['a trailing arrow', `${F}text\na\n↓\nb\n↓\nc\n↓\n${F}`],
-    ['an unclosed fence', `${F}text\na\n↓\nb\n↓\nc`],
-    ['a chain shown inside a longer fence', `${F}${F}\n${F}text\na\n↓\nb\n↓\nc\n${F}\n${F}${F}x`],
-  ])('ignores %s', (_name, text) => {
-    expect(extractLogicChains(text)).toEqual([]);
-  });
-
-  it('accepts two steps when the fence is labeled logic-chain', () => {
-    expect(extractLogicChains(`${F}logic-chain\na\n↓\nb\n${F}`)[0].steps).toHaveLength(2);
-  });
-});
-
-describe('normalizeLogicChainSteps', () => {
-  it('trims steps and drops a label before the first one', () => {
-    expect(
-      normalizeLogicChainSteps([{ text: ' a ', via: 'x' }, { text: 'b\r\nc', via: ' so  that ' }]),
-    ).toEqual([{ text: 'a' }, { text: 'b\nc', via: 'so that' }]);
-  });
-
-  it.each([
-    ['not an array', 'a'],
-    ['one step', [{ text: 'a' }]],
-    ['an empty step', [{ text: 'a' }, { text: ' ' }]],
-    ['a fence inside a step', [{ text: 'a\n```\n# injected' }, { text: 'b' }]],
-    ['an arrow line inside a step', [{ text: 'a\n↓\nx' }, { text: 'b' }]],
-  ])('refuses %s', (_name, value) => {
-    expect(statusOf(() => normalizeLogicChainSteps(value))).toBe(400);
+  it('survives edits to review status and notes', () => {
+    const raw = updateNotesSection(updateDocumentReviewStatus(NOTE, 'reviewed'), 'New notes');
+    expect(raw).toContain(CHAIN);
   });
 });
 
 describe('applyLogicChainChange', () => {
-  const steps = [{ text: 'New' }, { text: 'Chain', via: 'then' }];
-  const fence = serializeLogicChain(steps);
+  const steps = ['New: "x"', 'Causes\n- one\n\n*  two'];
+  const block = 'logic_chain: |\n  1. New: "x"\n  2. Causes\n     * one\n     * two\n';
 
-  it('replaces one chain and leaves every other byte alone', () => {
-    const [block] = findLogicChains(NOTE);
-    const [{ steps: baseSteps }] = extractLogicChains(NOTE);
-    const out = applyLogicChainChange(NOTE, { index: 0, baseSteps, steps });
-    expect(out).toBe(NOTE.slice(0, block.start) + fence + NOTE.slice(block.end));
-    expect(extractLogicChains(out)[0].steps).toEqual(steps);
+  it('replaces the chain in place, leaving every other byte alone', () => {
+    expect(applyLogicChainChange(NOTE, { base: STEPS, steps })).toBe(HEAD + block + TAIL);
+    expect(applyLogicChainChange(crlf(NOTE), { base: STEPS, steps })).toBe(crlf(HEAD + block + TAIL));
   });
 
-  it('refuses an edit based on an outdated or missing chain', () => {
-    const stale = [{ text: 'Old' }, { text: 'Steps' }];
-    expect(statusOf(() => applyLogicChainChange(NOTE, { index: 0, baseSteps: stale, steps }))).toBe(409);
-    expect(statusOf(() => applyLogicChainChange(NOTE, { index: 0, steps }))).toBe(409);
-    expect(statusOf(() => applyLogicChainChange(NOTE, { index: 5, baseSteps: stale, steps }))).toBe(409);
-  });
-
-  it('adds a chain at the end of the chosen section, before its subheading', () => {
-    const out = applyLogicChainChange(NOTE, { index: null, steps, section: 'Details' });
-    expect(out).toBe(NOTE.replace('stay prose.\n\n', `stay prose.\n\n${fence}\n\n`));
-    expect(statusOf(() => applyLogicChainChange(NOTE, { index: null, steps, section: 'Gone' }))).toBe(409);
-  });
-
-  it('adds a chain above the notes area by default, or at the end without one', () => {
-    expect(applyLogicChainChange(NOTE, { index: null, steps })).toBe(
-      NOTE.replace('Deep text.\n\n', `Deep text.\n\n${fence}\n\n`),
+  it('adds a chain at the end of the frontmatter, creating it if needed', () => {
+    expect(applyLogicChainChange(HEAD + TAIL, { base: [], steps })).toBe(
+      HEAD + TAIL.replace('---\n', `${block}---\n`),
     );
-    expect(applyLogicChainChange('# T\n\nText\n', { index: null, steps })).toBe(`# T\n\nText\n\n${fence}\n`);
+    expect(applyLogicChainChange('# T\n', { base: [], steps })).toBe(`---\n${block}---\n\n# T\n`);
   });
 
-  it('keeps CRLF line endings', () => {
-    const out = applyLogicChainChange(NOTE.replace(/\n/g, '\r\n'), { index: null, steps });
-    expect(out.replace(/\r\n/g, '')).not.toContain('\n');
+  it('writes back what it read', () => {
+    const typed = STEPS.map((s) => [s.text, ...(s.points ?? []).map((p) => `* ${p}`)].join('\n'));
+    const out = applyLogicChainChange(NOTE, { base: STEPS, steps: typed });
+    expect(parseDocumentMarkdown(out).logicChain).toEqual(STEPS);
+  });
+
+  it('keeps text that looks like YAML or a list inside its step', () => {
+    const odd = ['a\n---\n2. not a step\ntitle: hijack', '\u0000b\ttab', '10'];
+    const doc = parseDocumentMarkdown(applyLogicChainChange(NOTE, { base: STEPS, steps: odd }));
+    expect(doc.logicChain).toHaveLength(3);
+    expect(doc.frontmatter.title).toBe('Demo');
+  });
+
+  it('refuses an outdated base and never overwrites a malformed chain', () => {
+    expect(statusOf(() => applyLogicChainChange(NOTE, { base: [], steps }))).toBe(409);
+    expect(statusOf(() => applyLogicChainChange(NOTE, { base: undefined, steps }))).toBe(409);
+    const malformed = `${HEAD}logic_chain: draft idea\n${TAIL}`;
+    expect(statusOf(() => applyLogicChainChange(malformed, { base: [], steps }))).toBe(409);
+  });
+
+  it.each([
+    ['not an array', 'a'],
+    ['one step', ['a']],
+    ['an empty step', ['a', ' ']],
+    ['points without a step text', ['a', '* b']],
+    ['a non-string step', ['a', { text: 'b' }]],
+  ])('refuses %s', (_name, bad) => {
+    expect(statusOf(() => applyLogicChainChange(NOTE, { base: STEPS, steps: bad }))).toBe(400);
   });
 });

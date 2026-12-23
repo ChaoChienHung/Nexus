@@ -8,7 +8,7 @@ import { buildNexusIndex } from './indexer';
 import {
   applyLogicChainChange,
   LogicChainError,
-  normalizeLogicChainSteps,
+  type LogicChainChange,
 } from './logicChain';
 import { probeMentorion, resolveLiveMentorionEndpoints } from './integrations/mentorion';
 import { updateDocumentReviewStatus, updateNotesSection } from './markdown';
@@ -23,7 +23,6 @@ import {
 import type {
   CommentsFile,
   DocReviewStatus,
-  LogicChainStep,
   NexusCapabilities,
   SentenceComment,
 } from './types';
@@ -516,33 +515,16 @@ export function nexusApiPlugin(options: NexusApiPluginOptions): Plugin {
             return sendJson(res, 200, { ok: true, index });
           }
 
-          // PUT /api/docs/:docId/logic-chains — replace one chain, or add one when index is null
-          const chainsMatch = pathname.match(/^\/api\/docs\/([^/]+)\/logic-chains$/);
-          if (req.method === 'PUT' && chainsMatch) {
-            const docId = decodeURIComponent(chainsMatch[1]);
-            const payload = JSON.parse(await readBody(req)) as {
-              index?: unknown;
-              baseSteps?: unknown;
-              steps?: unknown;
-              section?: unknown;
-            };
-            const isNew = payload.index === null;
-            if (!isNew && !Number.isInteger(payload.index)) {
-              return sendJson(res, 400, { error: 'index must be an integer or null' });
-            }
-            const steps = normalizeLogicChainSteps(payload.steps);
+          // PUT /api/docs/:docId/logic-chain — add or replace the chain in the frontmatter
+          const chainMatch = pathname.match(/^\/api\/docs\/([^/]+)\/logic-chain$/);
+          if (req.method === 'PUT' && chainMatch) {
+            const docId = decodeURIComponent(chainMatch[1]);
+            const { base, steps } = JSON.parse(await readBody(req)) as Partial<LogicChainChange>;
             const bundleDir = resolveDocBundleDir(activeKnowledgeDir, docId);
             if (!bundleDir) return sendJson(res, 404, { error: `Document not found: ${docId}` });
 
             const mdPath = path.join(bundleDir, 'index.md');
-            const updatedRaw = applyLogicChainChange(fs.readFileSync(mdPath, 'utf-8'), {
-              index: isNew ? null : (payload.index as number),
-              baseSteps: Array.isArray(payload.baseSteps)
-                ? (payload.baseSteps as LogicChainStep[])
-                : undefined,
-              steps,
-              section: typeof payload.section === 'string' ? payload.section : '',
-            });
+            const updatedRaw = applyLogicChainChange(fs.readFileSync(mdPath, 'utf-8'), { base, steps });
             fs.writeFileSync(mdPath, updatedRaw, 'utf-8');
 
             const index = buildNexusIndex(activeKnowledgeDir, { includeDrafts: true });

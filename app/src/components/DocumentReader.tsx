@@ -18,7 +18,6 @@ import {
   UI_COPY,
   type UiLang,
 } from '../i18n';
-import { findLogicChains, type LogicChainBlock } from '../../server/logicChain';
 import type {
   DocReviewStatus,
   IndexedDocument,
@@ -44,12 +43,6 @@ interface DocumentReaderProps {
   activeCommentId: string | null;
   jumpRequest: { commentId: string; seq: number } | null;
   sectionJumpRequest: { section: string; seq: number } | null;
-  chainJumpRequest: {
-    docId: string;
-    chainIndex: number;
-    stepIndex: number | null;
-    seq: number;
-  } | null;
   rightPanelOpen: boolean;
   onToggleRightPanel: () => void;
   onSelectDoc: (docId: string, section?: string) => void;
@@ -78,17 +71,6 @@ function escapeHtml(str: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-}
-
-/** Numbers and arrows come from CSS, so comments anchor to the written text only. */
-function renderLogicChain(chain: LogicChainBlock, label: string, addressable: boolean): string {
-  const items = chain.steps
-    .map(
-      (step, i) =>
-        `<li data-step-index="${i}">${step.via ? `<span class="logic-chain-via">${escapeHtml(step.via)}</span>` : ''}<div class="logic-chain-step">${escapeHtml(step.text)}</div></li>`,
-    )
-    .join('');
-  return `<ol class="logic-chain" aria-label="${escapeHtml(label)}"${addressable ? ` data-chain-index="${chain.index}"` : ''}>${items}</ol>`;
 }
 
 function findQuoteRange(
@@ -209,7 +191,6 @@ export function DocumentReader({
   activeCommentId,
   jumpRequest,
   sectionJumpRequest,
-  chainJumpRequest,
   rightPanelOpen,
   onToggleRightPanel,
   onSelectDoc,
@@ -227,7 +208,6 @@ export function DocumentReader({
   const [saving, setSaving] = useState(false);
   const [togglingReview, setTogglingReview] = useState(false);
   const proseRef = useRef<HTMLDivElement>(null);
-  const handledChainJump = useRef(0);
 
   // Concept inline hover-card state
   const [hoverCard, setHoverCard] = useState<{
@@ -314,19 +294,8 @@ export function DocumentReader({
     const renderMarkdownBody = (rawBody: string, currentDocId: string, depth: number): string => {
       const transclusionPlaceholders: string[] = [];
 
-      // Logic chains first, so their steps stay literal text
-      let source = '';
-      let cursor = 0;
-      for (const chain of findLogicChains(rawBody)) {
-        const idx =
-          transclusionPlaceholders.push(renderLogicChain(chain, t.logicChainTab, depth === 0)) - 1;
-        source += `${rawBody.slice(cursor, chain.start)}\n\n@@TRANSCLUSION_${idx}@@\n\n`;
-        cursor = chain.end;
-      }
-      source += rawBody.slice(cursor);
-
       // 1. Read-only transclusions: ![[doc.id#heading]] or ![[doc.id]]
-      let preprocessed = source.replace(
+      let preprocessed = rawBody.replace(
         /!\[\[(doc\.[a-z0-9_]+)(?:#([^\]|]+))?(?:\|([^\]]+))?\]\]/g,
         (_full, targetId: string, sectionRaw?: string, alias?: string) => {
           const sectionQuery = sectionRaw?.trim();
@@ -486,7 +455,7 @@ export function DocumentReader({
     };
 
     return renderMarkdownBody(doc.body, doc.id, 0);
-  }, [doc.body, doc.id, lang, conceptsMap, docsMap, t.transclusionMissing, t.transclusionSource, t.logicChainTab]);
+  }, [doc.body, doc.id, lang, conceptsMap, docsMap, t.transclusionMissing, t.transclusionSource]);
 
   // Render HTML and apply cross-node DOM highlights for sentence comments
   useEffect(() => {
@@ -534,28 +503,6 @@ export function DocumentReader({
     void match.offsetWidth;
     match.classList.add('section-highlight-pulse');
   }, [sectionJumpRequest, isEditing, renderedHtml]);
-
-  // Scroll to a logic chain (or one of its steps) picked in the right panel, once per request
-  useEffect(() => {
-    if (!chainJumpRequest || isEditing || !proseRef.current) return;
-    if (chainJumpRequest.docId !== doc.id || handledChainJump.current === chainJumpRequest.seq) return;
-    const chain = proseRef.current.querySelector<HTMLElement>(
-      `[data-chain-index="${chainJumpRequest.chainIndex}"]`,
-    );
-    if (!chain) return;
-    handledChainJump.current = chainJumpRequest.seq;
-
-    const { stepIndex } = chainJumpRequest;
-    const step =
-      stepIndex === null
-        ? null
-        : chain.querySelector<HTMLElement>(`[data-step-index="${stepIndex}"] .logic-chain-step`);
-    const target = step ?? chain;
-    target.scrollIntoView({ behavior: 'smooth', block: step ? 'center' : 'nearest' });
-    target.classList.remove('logic-chain-pulse');
-    void target.offsetWidth;
-    target.classList.add('logic-chain-pulse');
-  }, [chainJumpRequest, isEditing, renderedHtml, doc.id]);
 
   function handleProseMouseOver(e: React.MouseEvent<HTMLDivElement>) {
     const target = e.target as HTMLElement;

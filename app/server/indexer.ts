@@ -6,7 +6,6 @@ import {
   extractWikiLinks,
   parseDocumentMarkdown,
 } from './markdown';
-import { extractLogicChains } from './logicChain';
 import { rankRelatedDocumentsForConcepts } from './ranking';
 import { pruneRedundantGraphEdges } from './graphPruning';
 import type {
@@ -91,6 +90,10 @@ export function buildNexusIndex(
           warnings.push(`Document at ${nextSegments.join('/')} is missing frontmatter id; inferred ${docId}.`);
         }
 
+        if (parsed.logicChain === null) {
+          warnings.push(`Document ${docId} has a malformed logic_chain; expected a numbered list of at least 2 steps.`);
+        }
+
         let review: DocReviewStatus = 'fresh';
         if (fm.review !== undefined && fm.review !== null && String(fm.review).trim() !== '') {
           const normalizedReview = String(fm.review).trim();
@@ -136,7 +139,6 @@ export function buildNexusIndex(
         const fallbackUpdated = stat.mtime.toISOString().slice(0, 10);
 
         const sections = extractDocumentSections(parsed.body);
-        const logicChains = extractLogicChains(parsed.body);
         const rawSources = extractRawSourceRefs(parsed.body, fm);
 
         const doc: IndexedDocument = {
@@ -153,7 +155,7 @@ export function buildNexusIndex(
           body: parsed.body,
           notesSection: parsed.notesSection,
           sections,
-          logicChains,
+          logicChain: parsed.logicChain ?? [],
           rawSources,
           concepts: fmConcepts,
           mentionedConcepts,

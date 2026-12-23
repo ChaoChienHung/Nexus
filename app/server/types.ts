@@ -76,19 +76,11 @@ export interface DocumentSection {
   content: string;
 }
 
+/** One step of a note's logic chain (`logic_chain` in the frontmatter). */
 export interface LogicChainStep {
   text: string;
-  /** Label on the arrow leading to this step. */
-  via?: string;
-}
-
-/** A step-by-step argument written in the note as a fenced `↓` block. */
-export interface LogicChain {
-  /** Position among the note's chains. */
-  index: number;
-  /** Nearest heading above the chain; empty before the first heading. */
-  section: string;
-  steps: LogicChainStep[];
+  /** Parallel causes or options inside this step. */
+  points?: string[];
 }
 
 export interface RawFileEntry {
@@ -122,7 +114,7 @@ export interface IndexedDocument {
   body: string;
   notesSection: string;
   sections: DocumentSection[];
-  logicChains: LogicChain[];
+  logicChain: LogicChainStep[];
   rawSources: string[];
   concepts: string[];
   mentionedConcepts: string[];
