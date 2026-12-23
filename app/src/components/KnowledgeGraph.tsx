@@ -22,20 +22,19 @@ import {
   type VisualEdge,
 } from './graphVisuals';
 import {
-  computeClusterBoxes,
-  computeClusteredLayout,
   computeFitTransform,
-  computeUngroupedLayout,
+  computeLayout,
   type SimNode,
 } from './graphLayout';
+import { scopeAroundNode, scopeToTag } from './graphScope';
 
-export type GraphMode = 'full' | 'concepts' | 'local';
+type GraphMode = 'note' | 'tag';
 
 interface KnowledgeGraphProps {
   nodes: GraphNode[];
   edges: GraphEdge[];
   activeDocId: string | null;
-  modeRequest?: { mode: GraphMode; seq: number } | null;
+  tagLabels: Map<string, string>;
   theme: 'light' | 'dark';
   lang: UiLang;
   conceptsMap: Map<string, OntologyConcept>;
@@ -53,7 +52,7 @@ export function KnowledgeGraph({
   nodes,
   edges,
   activeDocId,
-  modeRequest,
+  tagLabels,
   theme,
   lang,
   conceptsMap,
@@ -62,19 +61,21 @@ export function KnowledgeGraph({
   onOpenDoc,
 }: KnowledgeGraphProps) {
   const t = UI_COPY[lang];
-  const [mode, setMode] = useState<GraphMode>(modeRequest?.mode ?? 'full');
+  const [mode, setMode] = useState<GraphMode>('note');
+  const [centerId, setCenterId] = useState<string | null>(activeDocId);
+  const [tag, setTag] = useState<string | null>(
+    () => (activeDocId && docsMap.get(activeDocId)?.tags[0]) || (tagLabels.keys().next().value ?? null),
+  );
   const [legendOpen, setLegendOpen] = useState(
     () => !window.matchMedia('(max-width: 720px)').matches,
   );
   const [showRedundantEdges, setShowRedundantEdges] = useState(false);
   const [hideDrafts, setHideDrafts] = useState(true);
-  const [groupByCategory, setGroupByCategory] = useState(true);
   const [documentTypeFilter, setDocumentTypeFilter] = useState('all');
   const [docTypeMenuOpen, setDocTypeMenuOpen] = useState(false);
   const docTypeDropdownRef = useRef<HTMLDivElement>(null);
-  const [categoryScope, setCategoryScope] = useState<string>('all');
-  const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
-  const categoryDropdownRef = useRef<HTMLDivElement>(null);
+  const [tagMenuOpen, setTagMenuOpen] = useState(false);
+  const tagDropdownRef = useRef<HTMLDivElement>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(0.92);
@@ -87,12 +88,6 @@ export function KnowledgeGraph({
     origY: number;
     moved: boolean;
   } | null>(null);
-
-  useEffect(() => {
-    if (modeRequest) {
-      setMode(modeRequest.mode);
-    }
-  }, [modeRequest]);
 
   // Press Escape to deselect active node
   useEffect(() => {
@@ -116,20 +111,12 @@ export function KnowledgeGraph({
   const labelColor = theme === 'light' ? '#3b2a1e' : '#d9d6cf';
   const edgePalette = useMemo(() => getEdgePalette(theme), [theme]);
 
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    for (const d of docsMap.values()) {
-      if (d.categoryPath[0]) set.add(d.categoryPath[0]);
-    }
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [docsMap]);
-
   useEffect(() => {
-    if (!categoryMenuOpen && !docTypeMenuOpen) return;
+    if (!tagMenuOpen && !docTypeMenuOpen) return;
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as Node;
-      if (categoryMenuOpen && !categoryDropdownRef.current?.contains(target)) {
-        setCategoryMenuOpen(false);
+      if (tagMenuOpen && !tagDropdownRef.current?.contains(target)) {
+        setTagMenuOpen(false);
       }
       if (docTypeMenuOpen && !docTypeDropdownRef.current?.contains(target)) {
         setDocTypeMenuOpen(false);
@@ -137,7 +124,7 @@ export function KnowledgeGraph({
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setCategoryMenuOpen(false);
+        setTagMenuOpen(false);
         setDocTypeMenuOpen(false);
       }
     };
@@ -147,7 +134,7 @@ export function KnowledgeGraph({
       window.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [categoryMenuOpen, docTypeMenuOpen]);
+  }, [tagMenuOpen, docTypeMenuOpen]);
 
   const documentTypeOptions: Array<{ value: string; label: string }> = [
     { value: 'all', label: t.allDocumentTypes },
@@ -158,88 +145,41 @@ export function KnowledgeGraph({
   const activeDocTypeLabel =
     documentTypeOptions.find((opt) => opt.value === documentTypeFilter)?.label ?? t.allDocumentTypes;
 
-  const draftDocCount = useMemo(
-    () => nodes.filter((n) => n.type === 'document' && n.status === 'draft').length,
-    [nodes],
-  );
+  const scoped = useMemo(() => {
+    if (mode === 'note') {
+      return centerId ? scopeAroundNode(nodes, edges, centerId) : { nodes: [], edges: [] };
+    }
+    return tag ? scopeToTag(nodes, edges, docsMap.values(), tag) : { nodes: [], edges: [] };
+  }, [nodes, edges, docsMap, mode, centerId, tag]);
+
+  const draftDocCount = scoped.nodes.filter(
+    (n) => n.type === 'document' && n.status === 'draft' && n.id !== centerId,
+  ).length;
 
   const filtered = useMemo(() => {
-    let baseNodes = nodes;
-    let baseEdges = edges;
-
-    if (categoryScope !== 'all') {
-      const scopedDocIds = new Set<string>();
-      const scopedConceptIds = new Set<string>();
-      for (const d of docsMap.values()) {
-        if (d.categoryPath[0] === categoryScope) {
-          scopedDocIds.add(d.id);
-          for (const cid of d.concepts) scopedConceptIds.add(cid);
-          for (const cid of d.mentionedConcepts) scopedConceptIds.add(cid);
-        }
-      }
-      baseNodes = nodes.filter((n) =>
-        n.type === 'document' ? scopedDocIds.has(n.id) : scopedConceptIds.has(n.id),
+    const visible = scoped.nodes.filter((n) => {
+      if (n.type !== 'document' || (mode === 'note' && n.id === centerId)) return true;
+      if (hideDrafts && n.status === 'draft') return false;
+      return (
+        documentTypeFilter === 'all' || (n.documentType ?? 'unclassified') === documentTypeFilter
       );
-      const allowedIds = new Set(baseNodes.map((n) => n.id));
-      baseEdges = edges.filter((e) => allowedIds.has(e.source) && allowedIds.has(e.target));
-    }
+    });
+    const ids = new Set(visible.map((n) => n.id));
+    let visibleEdges = scoped.edges.filter((e) => ids.has(e.source) && ids.has(e.target));
+    if (mode === 'note') return { nodes: visible, edges: visibleEdges };
 
-    if (documentTypeFilter !== 'all') {
-      baseNodes = baseNodes.filter((n) => n.type === 'concept' || (n.documentType ?? 'unclassified') === documentTypeFilter);
-      const allowedIds = new Set(baseNodes.map((n) => n.id));
-      baseEdges = baseEdges.filter((e) => allowedIds.has(e.source) && allowedIds.has(e.target));
-    }
+    // Drop concepts whose notes were all filtered out
+    const documentIds = new Set(visible.filter((n) => n.type === 'document').map((n) => n.id));
+    const explained = new Set(
+      visibleEdges.filter((e) => documentIds.has(e.source)).map((e) => e.target),
+    );
+    const kept = visible.filter((n) => n.type === 'document' || explained.has(n.id));
+    const keptIds = new Set(kept.map((n) => n.id));
+    visibleEdges = visibleEdges.filter((e) => keptIds.has(e.source) && keptIds.has(e.target));
+    return { nodes: kept, edges: visibleEdges };
+  }, [scoped, mode, centerId, documentTypeFilter, hideDrafts]);
 
-    if (hideDrafts && mode !== 'concepts') {
-      baseNodes = baseNodes.filter((n) => {
-        if (n.type !== 'document' || n.status !== 'draft') return true;
-        return mode === 'local' && n.id === activeDocId;
-      });
-      const allowedAfterDrafts = new Set(baseNodes.map((n) => n.id));
-      baseEdges = baseEdges.filter(
-        (e) => allowedAfterDrafts.has(e.source) && allowedAfterDrafts.has(e.target),
-      );
-      if (mode === 'full') {
-        const connectedToVisibleDoc = new Set<string>();
-        for (const e of baseEdges) {
-          connectedToVisibleDoc.add(e.source);
-          connectedToVisibleDoc.add(e.target);
-        }
-        baseNodes = baseNodes.filter(
-          (n) => n.type === 'document' || connectedToVisibleDoc.has(n.id),
-        );
-        const finalIds = new Set(baseNodes.map((n) => n.id));
-        baseEdges = baseEdges.filter((e) => finalIds.has(e.source) && finalIds.has(e.target));
-      }
-    }
-
-    if (mode === 'concepts') {
-      const cNodes = baseNodes.filter((n) => n.type === 'concept');
-      const ids = new Set(cNodes.map((n) => n.id));
-      const cEdges = baseEdges.filter((e) => ids.has(e.source) && ids.has(e.target));
-      return { nodes: cNodes, edges: cEdges };
-    }
-
-    if (mode === 'local' && activeDocId) {
-      const neighborIds = new Set<string>([activeDocId]);
-      for (const e of baseEdges) {
-        if (e.source === activeDocId) neighborIds.add(e.target);
-        if (e.target === activeDocId) neighborIds.add(e.source);
-      }
-      const lNodes = baseNodes.filter((n) => neighborIds.has(n.id));
-      const lEdges = baseEdges.filter(
-        (e) => neighborIds.has(e.source) && neighborIds.has(e.target),
-      );
-      return { nodes: lNodes, edges: lEdges };
-    }
-
-    return { nodes: baseNodes, edges: baseEdges };
-  }, [nodes, edges, mode, activeDocId, categoryScope, docsMap, documentTypeFilter, hideDrafts]);
-
-  const redundantEdgeCount = useMemo(() => {
-    if (mode === 'concepts') return 0;
-    return filtered.edges.filter((e) => e.redundant).length;
-  }, [filtered.edges, mode]);
+  const redundantEdgeCount = filtered.edges.filter((e) => e.redundant).length;
 
   // Merge symmetric pairs (e.g., mutual contrasts_with, relates_to, links_to) into clean single bidirectional edges
   const visualEdges = useMemo<VisualEdge[]>(
@@ -248,46 +188,17 @@ export function KnowledgeGraph({
   );
 
   const [simNodes, setSimNodes] = useState<SimNode[]>([]);
-  const [nodeClusterMap, setNodeClusterMap] = useState<Map<string, string>>(() => new Map());
-  const [clusterColorMap, setClusterColorMap] = useState<Map<string, number>>(() => new Map());
 
-  // Category-clustered or degree-aware force layout + automatic fit-to-view
+  // Lay out the visible nodes and fit them to the view
   useEffect(() => {
     const rect = svgRef.current?.getBoundingClientRect();
-    const viewW = rect?.width ?? 1040;
-    const viewH = rect?.height ?? 700;
-
-    if (groupByCategory && mode !== 'local') {
-      const { simNodes: clustered, nodeClusterMap: nMap, clusterColorMap: cMap } =
-        computeClusteredLayout(filtered.nodes, filtered.edges, docsMap, categoryScope);
-      const boxes = computeClusterBoxes(clustered, nMap, cMap, theme);
-      const fit = computeFitTransform(clustered, boxes, viewW, viewH);
-      setSimNodes(clustered);
-      setNodeClusterMap(nMap);
-      setClusterColorMap(cMap);
-      setSelectedId(null);
-      setZoom(fit.zoom);
-      setPan(fit.pan);
-    } else {
-      const ungrouped = computeUngroupedLayout(filtered.nodes, filtered.edges);
-      const fit = computeFitTransform(ungrouped, [], viewW, viewH);
-      setSimNodes(ungrouped);
-      setNodeClusterMap(new Map());
-      setClusterColorMap(new Map());
-      setSelectedId(null);
-      setZoom(fit.zoom);
-      setPan(fit.pan);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtered, groupByCategory, mode, docsMap, categoryScope]);
-
-  const clusterBoxes = useMemo(
-    () =>
-      groupByCategory && mode !== 'local'
-        ? computeClusterBoxes(simNodes, nodeClusterMap, clusterColorMap, theme)
-        : [],
-    [groupByCategory, mode, simNodes, nodeClusterMap, clusterColorMap, theme],
-  );
+    const laidOut = computeLayout(filtered.nodes, filtered.edges);
+    const fit = computeFitTransform(laidOut, rect?.width ?? 1040, rect?.height ?? 700);
+    setSimNodes(laidOut);
+    setSelectedId(null);
+    setZoom(fit.zoom);
+    setPan(fit.pan);
+  }, [filtered]);
 
   const nodeMap = useMemo(() => new Map(simNodes.map((n) => [n.id, n])), [simNodes]);
 
@@ -364,24 +275,64 @@ export function KnowledgeGraph({
       <div className="graph-toolbar">
         <div className="graph-modes">
           <button
-            className={`graph-mode-btn ${mode === 'full' ? 'active' : ''}`}
-            onClick={() => setMode('full')}
+            className={`graph-mode-btn ${mode === 'note' ? 'active' : ''}`}
+            onClick={() => setMode('note')}
           >
-            {t.fullNexus}
+            {t.graphNote}
           </button>
           <button
-            className={`graph-mode-btn ${mode === 'concepts' ? 'active' : ''}`}
-            onClick={() => setMode('concepts')}
+            className={`graph-mode-btn ${mode === 'tag' ? 'active' : ''}`}
+            disabled={tagLabels.size === 0}
+            onClick={() => setMode('tag')}
           >
-            {t.conceptsOnly}
+            {t.graphTag}
           </button>
-          <button
-            className={`graph-mode-btn ${mode === 'local' ? 'active' : ''}`}
-            disabled={!activeDocId}
-            onClick={() => setMode('local')}
-          >
-            {t.localGraph}
-          </button>
+          {mode === 'tag' && (
+            <div className="custom-dropdown graph-scope-dropdown" ref={tagDropdownRef}>
+              <button
+                type="button"
+                className={`custom-dropdown-trigger graph-scope-trigger ${tagMenuOpen ? 'open' : ''}`}
+                aria-label={t.graphTagSelect}
+                aria-haspopup="listbox"
+                aria-expanded={tagMenuOpen}
+                onClick={() => {
+                  setDocTypeMenuOpen(false);
+                  setTagMenuOpen((open) => !open);
+                }}
+              >
+                <span className="graph-scope-label">
+                  {tag ? tagLabels.get(tag) ?? tag : t.graphTagSelect}
+                </span>
+                <ChevronDown
+                  size={15}
+                  className={`custom-dropdown-chevron ${tagMenuOpen ? 'rotated' : ''}`}
+                />
+              </button>
+              {tagMenuOpen && (
+                <div className="custom-dropdown-menu graph-scope-menu" role="listbox" aria-label={t.graphTagSelect}>
+                  {Array.from(tagLabels, ([id, label]) => {
+                    const selected = tag === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        className={`custom-dropdown-option ${selected ? 'selected' : ''}`}
+                        onClick={() => {
+                          setTag(id);
+                          setTagMenuOpen(false);
+                        }}
+                      >
+                        <span>{label}</span>
+                        {selected && <Check size={14} className="graph-scope-check" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
           <div className="custom-dropdown graph-scope-dropdown" ref={docTypeDropdownRef}>
             <button
               type="button"
@@ -390,7 +341,7 @@ export function KnowledgeGraph({
               aria-haspopup="listbox"
               aria-expanded={docTypeMenuOpen}
               onClick={() => {
-                setCategoryMenuOpen(false);
+                setTagMenuOpen(false);
                 setDocTypeMenuOpen((open) => !open);
               }}
             >
@@ -428,54 +379,8 @@ export function KnowledgeGraph({
               </div>
             )}
           </div>
-          {categories.length > 1 && (
-            <div className="custom-dropdown graph-scope-dropdown" ref={categoryDropdownRef}>
-              <button
-                type="button"
-                className={`custom-dropdown-trigger graph-scope-trigger ${categoryMenuOpen ? 'open' : ''}`}
-                aria-label="Category scope"
-                aria-haspopup="listbox"
-                aria-expanded={categoryMenuOpen}
-                onClick={() => {
-                  setDocTypeMenuOpen(false);
-                  setCategoryMenuOpen((open) => !open);
-                }}
-              >
-                <span className="graph-scope-label">
-                  {categoryScope === 'all' ? t.scopeAllCategories : categoryScope}
-                </span>
-                <ChevronDown
-                  size={15}
-                  className={`custom-dropdown-chevron ${categoryMenuOpen ? 'rotated' : ''}`}
-                />
-              </button>
-              {categoryMenuOpen && (
-                <div className="custom-dropdown-menu graph-scope-menu" role="listbox" aria-label="Category scope">
-                  {['all', ...categories].map((category) => {
-                    const selected = categoryScope === category;
-                    return (
-                      <button
-                        key={category}
-                        type="button"
-                        role="option"
-                        aria-selected={selected}
-                        className={`custom-dropdown-option ${selected ? 'selected' : ''}`}
-                        onClick={() => {
-                          setCategoryScope(category);
-                          setCategoryMenuOpen(false);
-                        }}
-                      >
-                        <span>{category === 'all' ? t.scopeAllCategories : category}</span>
-                        {selected && <Check size={14} className="graph-scope-check" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
 
-          {mode !== 'concepts' && redundantEdgeCount > 0 && (
+          {redundantEdgeCount > 0 && (
             <button
               type="button"
               className={`graph-mode-btn ${!showRedundantEdges ? 'active' : ''}`}
@@ -486,7 +391,7 @@ export function KnowledgeGraph({
             </button>
           )}
 
-          {mode !== 'concepts' && draftDocCount > 0 && (
+          {draftDocCount > 0 && (
             <button
               type="button"
               className={`graph-mode-btn ${hideDrafts ? 'active' : ''}`}
@@ -496,16 +401,6 @@ export function KnowledgeGraph({
             </button>
           )}
 
-          {mode !== 'local' && (
-            <button
-              type="button"
-              className={`graph-mode-btn ${groupByCategory ? 'active' : ''}`}
-              title={t.groupByCategoryTooltip}
-              onClick={() => setGroupByCategory((prev) => !prev)}
-            >
-              {t.groupByCategory}
-            </button>
-          )}
         </div>
 
         <div style={{ display: 'flex', gap: 4 }}>
@@ -529,7 +424,6 @@ export function KnowledgeGraph({
               const rect = svgRef.current?.getBoundingClientRect();
               const fit = computeFitTransform(
                 simNodes,
-                clusterBoxes,
                 rect?.width ?? 1040,
                 rect?.height ?? 700,
               );
@@ -590,42 +484,6 @@ export function KnowledgeGraph({
           </defs>
 
           <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
-            {clusterBoxes.length > 0 && (
-              <g className="graph-cluster-layer">
-                {clusterBoxes.map((box) => (
-                  <g key={box.key}>
-                    <ellipse
-                      cx={box.cx}
-                      cy={box.cy}
-                      rx={box.rx}
-                      ry={box.ry}
-                      fill={box.color}
-                      fillOpacity={theme === 'light' ? 0.045 : 0.065}
-                      stroke={box.color}
-                      strokeWidth={1.6}
-                      strokeOpacity={0.55}
-                      strokeDasharray="7 5"
-                      style={{ pointerEvents: 'none' }}
-                    />
-                    <text
-                      x={box.cx}
-                      y={box.cy - box.ry + 24}
-                      textAnchor="middle"
-                      fill={box.color}
-                      stroke="var(--bg-page)"
-                      strokeWidth={4}
-                      paintOrder="stroke"
-                      fontSize="13.5"
-                      fontWeight={650}
-                      style={{ pointerEvents: 'none', userSelect: 'none' }}
-                    >
-                      {`${box.label} (${box.count})`}
-                    </text>
-                  </g>
-                ))}
-              </g>
-            )}
-
             {visualEdges.map((edge) => {
               const s = nodeMap.get(edge.source);
               const targetNode = nodeMap.get(edge.target);
@@ -710,8 +568,9 @@ export function KnowledgeGraph({
               const color = node.type === 'document' && node.documentType === 'synthesis' ? synthesisColor : nodeColors[node.type];
               const dimmed = connectedIds && !connectedIds.has(node.id);
               const isSelected = node.id === selectedId;
+              const isCenter = mode === 'note' && node.id === centerId;
               const isHovered = node.id === hoveredId;
-              const showAllLabels = zoom >= 1.05 || simNodes.length <= 24;
+              const showAllLabels = zoom >= 1.05 || simNodes.length <= 60;
               const showLabel =
                 showAllLabels ||
                 node.type === 'concept' ||
@@ -738,9 +597,9 @@ export function KnowledgeGraph({
                   onPointerLeave={() => setHoveredId(null)}
                 >
                   {node.type === 'document' && node.documentType === 'synthesis' ? (
-                    <rect x={-r} y={-r} width={r * 2} height={r * 2} fill={color} fillOpacity={0.14} stroke={color} strokeWidth={isSelected ? 2.4 : 1.5} />
+                    <rect x={-r} y={-r} width={r * 2} height={r * 2} fill={color} fillOpacity={isCenter ? 0.4 : 0.14} stroke={color} strokeWidth={isSelected || isCenter ? 2.4 : 1.5} />
                   ) : (
-                    <circle r={r + (isSelected ? 4 : 0)} fill={color} fillOpacity={0.14} stroke={color} strokeWidth={isSelected ? 2.4 : 1.5} />
+                    <circle r={r + (isSelected ? 4 : 0)} fill={color} fillOpacity={isCenter ? 0.4 : 0.14} stroke={color} strokeWidth={isSelected || isCenter ? 2.4 : 1.5} />
                   )}
                   <circle r={3.8} fill={color} />
                   {showLabel && (
@@ -752,7 +611,7 @@ export function KnowledgeGraph({
                       strokeWidth={3.5}
                       paintOrder="stroke"
                       fontSize="13"
-                      fontWeight={isSelected || isHovered ? 600 : 500}
+                      fontWeight={isSelected || isHovered || isCenter ? 600 : 500}
                       style={{ pointerEvents: 'none', userSelect: 'none' }}
                     >
                       {displayLabel.length > 26 ? `${displayLabel.slice(0, 24)}…` : displayLabel}
@@ -763,6 +622,8 @@ export function KnowledgeGraph({
             })}
           </g>
         </svg>
+
+        {filtered.nodes.length === 0 && <p className="graph-empty">{t.graphEmpty}</p>}
 
         <div className="graph-right-overlay">
           <div className="graph-legend-floating">
@@ -870,6 +731,19 @@ export function KnowledgeGraph({
                     {t.readDoc(selectedNode.label)}
                   </button>
                 </>
+              )}
+
+              {(mode === 'tag' || selectedNode.id !== centerId) && (
+                <button
+                  className="btn btn-ghost"
+                  style={{ alignSelf: 'flex-start', marginTop: 8 }}
+                  onClick={() => {
+                    setCenterId(selectedNode.id);
+                    setMode('note');
+                  }}
+                >
+                  {t.graphCenter}
+                </button>
               )}
 
               <div className="panel-section" style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--border-subtle)' }}>

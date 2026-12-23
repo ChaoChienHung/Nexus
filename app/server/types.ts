@@ -60,6 +60,8 @@ export interface DocumentFrontmatter {
   title: string;
   type?: DocumentType;
   summary?: string;
+  /** Domains, chosen from `tags.json`; the first is the main one. */
+  tags?: string[];
   concepts?: string[];
   related_docs?: string[];
   status?: DocStatus;
@@ -106,7 +108,8 @@ export interface IndexedDocument {
   summary: string;
   status: DocStatus;
   review: DocReviewStatus;
-  categoryPath: string[];
+  /** Domains from the frontmatter; the first is the main one. */
+  tags: string[];
   slug: string;
   bundleRelPath: string;
   frontmatter: DocumentFrontmatter;
@@ -125,15 +128,11 @@ export interface IndexedDocument {
   updated?: string;
 }
 
-export interface CategoryTreeNode {
-  name: string;
-  path: string;
-  type: 'category' | 'document';
-  docId?: string;
-  title?: string;
-  status?: DocStatus;
-  review?: DocReviewStatus;
-  children?: CategoryTreeNode[];
+/** One domain in `data/ontology/tags.json`. */
+export interface TagDefinition {
+  id: string;
+  labels: { en: string; 'zh-Hant': string };
+  description?: string;
 }
 
 export type GraphNodeType = 'concept' | 'document';
@@ -174,7 +173,8 @@ export interface ConceptRankedDoc {
 
 export interface NexusIndex {
   generatedAt: string;
-  tree: CategoryTreeNode[];
+  /** The tag list of the vault, in its own order. */
+  tags: TagDefinition[];
   documents: IndexedDocument[];
   concepts: OntologyConcept[];
   conceptTopDocs: Record<string, ConceptRankedDoc[]>;

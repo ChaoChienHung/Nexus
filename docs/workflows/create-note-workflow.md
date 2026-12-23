@@ -6,18 +6,18 @@ Every knowledge note in Nexus is a self-contained **Document Bundle** stored as 
 
 ## 1. Choose a Folder Location (Depth-Agnostic)
 
-Create a new folder at **any category depth** under `knowledge/wiki/` and place an `index.md` inside it:
+Create a new folder under `knowledge/wiki/` and place an `index.md` inside it:
 
 ```text
-knowledge/wiki/<Category/...>/<doc-slug>/
+knowledge/wiki/<doc-slug>/
 ├── index.md          # Required: frontmatter, body, and optional ## 備註
 ├── comments.json     # Optional: created automatically when you add sentence comments in the Reader
 └── diagram.svg       # Optional: local images or attachments referenced as ./diagram.svg
 ```
 
 - Any folder containing `index.md` is treated as a **Document Bundle**.
-- Parent folders without `index.md` automatically form the **Category Tree** in the Reader sidebar — use clear, professional Title Case names (e.g., `Artificial Intelligence/Machine Learning/`, `Thinking & Methodology/`).
-- Moving a Document Bundle to a different category folder later will **not** break internal links, because Nexus resolves links by frontmatter `id` (`doc.*`), not file path.
+- Extra parent folders are allowed but mean nothing to Nexus; `tags` say which domain a note belongs to.
+- Moving a Document Bundle to a different folder later will **not** break internal links, because Nexus resolves links by frontmatter `id` (`doc.*`), not file path.
 
 ---
 
@@ -30,6 +30,8 @@ Start from this template:
 id: doc.<snake_case_id>
 title: Human-Readable Title
 summary: 1–2 sentence overview shown in search results, document header, and graph previews.
+tags:
+  - <tag from tags.json>
 concepts:
   - concept.clustering
 related_docs:
@@ -55,8 +57,9 @@ Write standard GitHub-Flavored Markdown (GFM).
 
 ### Frontmatter Field Guide
 - `id` *(required)*: Stable identifier prefixed with `doc.` in `snake_case` (must be unique across the repository).
-- `title` *(required)*: Display title in the sidebar, Reader, search, and Knowledge Graph.
+- `title` *(required)*: Display title in the library, Reader, search, and Knowledge Graph.
 - `summary` *(optional)*: Short overview used in the Reader callout, `Cmd+K` search, and Graph detail cards.
+- `tags` *(1–3)*: Domains from `knowledge/data/ontology/tags.json`, main one first. The library and `npm run query -- list --tag` filter by them; add a new tag to that file before using it.
 - `concepts` *(optional)*: Canonical `concept.*` IDs from `knowledge/data/ontology/concepts.json` that this note primarily explains.
 - `related_docs` *(optional)*: Canonical `doc.*` IDs for related notes (backlinks are computed automatically).
 - `status` *(optional, default `seed`)*:

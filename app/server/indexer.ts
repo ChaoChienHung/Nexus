@@ -9,7 +9,6 @@ import {
 import { rankRelatedDocumentsForConcepts } from './ranking';
 import { pruneRedundantGraphEdges } from './graphPruning';
 import type {
-  CategoryTreeNode,
   CommentsFile,
   DocReviewStatus,
   DocStatus,
@@ -20,6 +19,7 @@ import type {
   OntologyConcept,
   RawFileEntry,
   SentenceComment,
+  TagDefinition,
 } from './types';
 
 export interface IndexerOptions {
@@ -59,16 +59,19 @@ export function buildNexusIndex(
 
   const conceptMap = new Map(concepts.map((c) => [c.concept_id, c]));
 
+  const tagsPath = path.join(knowledgeDir, 'data', 'ontology', 'tags.json');
+  const tagsFile = readJsonSafe<{ tags?: TagDefinition[] } | null>(tagsPath, null);
+  const tags = [...(tagsFile?.tags ?? [])];
+  const knownTags = new Set(tags.map((tag) => tag.id));
+
   const documents: IndexedDocument[] = [];
   const seenDocIds = new Set<string>();
 
-  function walkDir(dirPath: string, relSegments: string[]): CategoryTreeNode[] {
-    if (!fs.existsSync(dirPath)) return [];
+  function walkDir(dirPath: string, relSegments: string[]): void {
+    if (!fs.existsSync(dirPath)) return;
     const entries = fs.readdirSync(dirPath, { withFileTypes: true })
       .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
       .sort((a, b) => a.name.localeCompare(b.name));
-
-    const nodes: CategoryTreeNode[] = [];
 
     for (const entry of entries) {
       const fullPath = path.join(dirPath, entry.name);
@@ -117,6 +120,24 @@ export function buildNexusIndex(
         const commentsFile = readJsonSafe<CommentsFile | null>(commentsPath, null);
         const comments: SentenceComment[] = commentsFile?.comments ?? [];
 
+        const fmTags = Array.from(new Set(normalizeStringArray(fm.tags)));
+        if (tagsFile && fmTags.length === 0) {
+          warnings.push(`Document ${docId} has no tags; choose 1-3 from data/ontology/tags.json.`);
+        }
+        if (fmTags.length > 3) {
+          warnings.push(`Document ${docId} has ${fmTags.length} tags; the limit is 3.`);
+        }
+        for (const tag of fmTags) {
+          if (knownTags.has(tag)) continue;
+          if (tagsFile) {
+            warnings.push(`Document ${docId} uses unknown tag: ${tag}`);
+          } else {
+            // Without a tag list, the tags in use are the list
+            knownTags.add(tag);
+            tags.push({ id: tag, labels: { en: tag, 'zh-Hant': tag } });
+          }
+        }
+
         const fmConcepts = normalizeStringArray(fm.concepts);
         const fmRelatedDocs = normalizeStringArray(fm.related_docs);
         const wikiLinks = extractWikiLinks(parsed.body);
@@ -147,7 +168,7 @@ export function buildNexusIndex(
           summary: fm.summary ? String(fm.summary) : '',
           status,
           review,
-          categoryPath: relSegments,
+          tags: fmTags,
           slug: entry.name,
           bundleRelPath: nextSegments.join('/'),
           frontmatter: fm,
@@ -167,32 +188,13 @@ export function buildNexusIndex(
         };
 
         documents.push(doc);
-        nodes.push({
-          name: entry.name,
-          path: nextSegments.join('/'),
-          type: 'document',
-          docId: doc.id,
-          title: doc.title,
-          status: doc.status,
-          review: doc.review,
-        });
       } else {
-        const children = walkDir(fullPath, nextSegments);
-        if (children.length > 0) {
-          nodes.push({
-            name: entry.name,
-            path: nextSegments.join('/'),
-            type: 'category',
-            children,
-          });
-        }
+        walkDir(fullPath, nextSegments);
       }
     }
-
-    return nodes;
   }
 
-  const tree = walkDir(wikiRoot, []);
+  walkDir(wikiRoot, []);
 
   // Compute backlinks
   const docMap = new Map(documents.map((d) => [d.id, d]));
@@ -244,7 +246,7 @@ export function buildNexusIndex(
       id: d.id,
       type: 'document',
       label: d.title,
-      sublabel: d.categoryPath.join(' / '),
+      sublabel: d.tags.join(', '),
       status: d.status,
       documentType: d.frontmatter.type === 'source' || d.frontmatter.type === 'synthesis'
         ? d.frontmatter.type : undefined,
@@ -319,7 +321,7 @@ export function buildNexusIndex(
 
   return {
     generatedAt: new Date().toISOString(),
-    tree,
+    tags,
     documents,
     concepts,
     conceptTopDocs,

@@ -44,6 +44,9 @@ interface DocumentReaderProps {
   jumpRequest: { commentId: string; seq: number } | null;
   sectionJumpRequest: { section: string; seq: number } | null;
   rightPanelOpen: boolean;
+  tagLabels: Map<string, string>;
+  /** Opens the library filtered to one tag, or unfiltered for `null`. */
+  onOpenTag: (tag: string | null) => void;
   onToggleRightPanel: () => void;
   onSelectDoc: (docId: string, section?: string) => void;
   onInspectConcept: (conceptId: string) => void;
@@ -192,6 +195,8 @@ export function DocumentReader({
   jumpRequest,
   sectionJumpRequest,
   rightPanelOpen,
+  tagLabels,
+  onOpenTag,
   onToggleRightPanel,
   onSelectDoc,
   onInspectConcept,
@@ -627,11 +632,11 @@ export function DocumentReader({
     <main className="main-pane">
       <div className="doc-topbar">
         <div className="breadcrumbs">
-          {doc.categoryPath.map((seg, i) => (
-            <Fragment key={`${seg}-${i}`}>
-              <span className="crumb-segment" title={seg}>
-                {seg}
-              </span>
+          {[null, ...doc.tags.slice(0, 1)].map((tag) => (
+            <Fragment key={tag ?? 'library'}>
+              <button type="button" className="crumb-segment" onClick={() => onOpenTag(tag)}>
+                {tag ? tagLabels.get(tag) ?? tag : t.library}
+              </button>
               <span className="crumb-sep" aria-hidden="true">/</span>
             </Fragment>
           ))}
@@ -743,6 +748,16 @@ export function DocumentReader({
                 </>
               )}
             </div>
+
+            {doc.tags.length > 0 && (
+              <div className="doc-tags" role="group" aria-label={t.tags}>
+                {doc.tags.map((tag) => (
+                  <button key={tag} type="button" className="library-tag" onClick={() => onOpenTag(tag)}>
+                    {tagLabels.get(tag) ?? tag}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {doc.summary && <p className="doc-lead">{doc.summary}</p>}
 

@@ -9,6 +9,8 @@ import {
   getDocumentDetail,
   getGraphOverview,
   listAnnotations,
+  listDocuments,
+  listTags,
   searchNexus,
   searchSections,
 } from './query';
@@ -19,10 +21,13 @@ Usage:
   npm run query -- <command> [args] [options]
 
 Commands:
-  overview                                  Compact summary of concepts, docs, categories, and counts
-  search <query> [--limit N] [--type all|concept|document] [--category <path>]
+  tags                                      List the vault's domains with note counts; start here
+  list [--tag <id>] [--concept <id>] [--review fresh|reviewed] [--since YYYY-MM-DD] [--limit N]
+                                            List notes by filter, newest first (no query needed)
+  overview                                  Compact summary of concepts, docs, tags, and counts
+  search <query> [--limit N] [--type all|concept|document] [--tag <id>]
                                             Search concepts (labels/aliases/contexts) & docs (BM25)
-  sections <query> [--limit N] [--category <path>]
+  sections <query> [--limit N] [--tag <id>]
                                             Search Markdown sections (## / ###) via BM25
   subgraph <concept_id> [--hops N] [--no-docs]
                                             Get 1-3 hop concept neighborhood + related doc summaries
@@ -31,6 +36,8 @@ Commands:
   doc <doc_id> [--comments] [--raw]         Read full Markdown body & metadata for a single document
   annotations [--all] [--text]              List unresolved comments.json & ## 備註 entries
   cleanup-comments [--dry-run]              Remove empty or fully resolved comment sidecars
+
+Repeat --tag or --concept (or separate with commas) to require all of them.
 
 Global options:
   --public                                  Exclude status: draft documents
@@ -51,11 +58,13 @@ function parseArgs(argv: string[]) {
       const key = arg.slice(2);
       const next = argv[i + 1];
       if (
-        ['limit', 'type', 'hops', 'max-depth', 'vault', 'category'].includes(key) &&
+        ['limit', 'type', 'hops', 'max-depth', 'vault', 'tag', 'concept', 'review', 'since'].includes(key) &&
         next !== undefined &&
         !next.startsWith('--')
       ) {
-        flags.set(key, next);
+        const previous = flags.get(key);
+        const repeats = (key === 'tag' || key === 'concept') && typeof previous === 'string';
+        flags.set(key, repeats ? `${previous},${next}` : next);
         i += 1;
       } else {
         flags.set(key, true);
@@ -66,6 +75,12 @@ function parseArgs(argv: string[]) {
   }
 
   return { positionals, flags };
+}
+
+function listFlag(value: string | boolean | undefined, name: string): string[] {
+  if (value === undefined) return [];
+  if (value === true) throw new Error(`--${name} needs a value`);
+  return String(value).split(',').map((v) => v.trim()).filter(Boolean);
 }
 
 function main() {
@@ -97,7 +112,41 @@ function main() {
 
   let result: unknown;
 
+  // A silently ignored filter would return the wrong notes
+  if (flags.has('category')) throw new Error('--category was replaced by --tag. Run: tags');
+  const tags = listFlag(flags.get('tag'), 'tag');
+
   switch (command) {
+    case 'tags': {
+      result = listTags(index);
+      break;
+    }
+    case 'list': {
+      const review = flags.get('review');
+      if (review !== undefined && review !== 'fresh' && review !== 'reviewed') {
+        throw new Error('--review must be fresh or reviewed');
+      }
+      const since = flags.get('since');
+      if (since !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(since))) {
+        throw new Error('--since must be YYYY-MM-DD');
+      }
+      const limit = flags.get('limit');
+      if (limit !== undefined && !(Number.isInteger(Number(limit)) && Number(limit) > 0 && limit !== true)) {
+        throw new Error('--limit must be a positive integer');
+      }
+      const concepts = listFlag(flags.get('concept'), 'concept');
+      for (const id of concepts) {
+        if (!index.concepts.some((c) => c.concept_id === id)) {
+          throw new Error(`Unknown concept: ${id}. Find IDs with: search <query> --type concept`);
+        }
+      }
+      result = listDocuments(
+        index,
+        { tags, concepts, review, updatedSince: since as string | undefined },
+        limit === undefined ? undefined : Number(limit),
+      );
+      break;
+    }
     case 'overview': {
       result = getGraphOverview(index);
       break;
@@ -109,7 +158,6 @@ function main() {
       }
       const limitRaw = flags.get('limit');
       const typeRaw = flags.get('type');
-      const categoryRaw = flags.get('category');
       const type =
         typeRaw === 'concept' || typeRaw === 'document' || typeRaw === 'all'
           ? typeRaw
@@ -117,7 +165,7 @@ function main() {
       result = searchNexus(index, query, {
         limit: typeof limitRaw === 'string' ? Number(limitRaw) : undefined,
         type,
-        category: typeof categoryRaw === 'string' ? categoryRaw : undefined,
+        tags,
       });
       break;
     }
@@ -127,10 +175,9 @@ function main() {
         throw new Error('Missing search query. Usage: sections <query>');
       }
       const limitRaw = flags.get('limit');
-      const categoryRaw = flags.get('category');
       result = searchSections(index, query, {
         limit: typeof limitRaw === 'string' ? Number(limitRaw) : undefined,
-        category: typeof categoryRaw === 'string' ? categoryRaw : undefined,
+        tags,
       });
       break;
     }

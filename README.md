@@ -25,7 +25,7 @@ Nexus organizes personal knowledge around **two connected layers** — all store
   - `index.md` frontmatter `related_docs` & inline `[[doc.*]]` → `Document ↔ Document` (`links_to` + automatic backlinks)
   - `concepts.json` `relations[]` → `Concept ↔ Concept` (hierarchy, causal, contrast, and associative edges)
 
-- **Automatic Sync & Ranking**: Whenever you add or edit a note (in your IDE or directly in the local Reader), the Indexer automatically rebuilds the category tree, backlinks, Knowledge Graph, and **BM25-ranked Top 3 Related Documents** for every concept.
+- **Automatic Sync & Ranking**: Whenever you add or edit a note (in your IDE or directly in the local Reader), the Indexer automatically rebuilds tags, backlinks, Knowledge Graph, and **BM25-ranked Top 3 Related Documents** for every concept.
 
 ## Features
 
@@ -35,10 +35,11 @@ Nexus organizes personal knowledge around **two connected layers** — all store
 - **Sentence-Level Comments**: Highlight any sentence in a document to attach a comment saved to `comments.json`, with two-way jump & highlight between comments and their cited sentences.
 - **Logic Chain**: Keep a note's reasoning as numbered steps in its frontmatter. It stays out of the article and appears in the side panel under the local graph, where it can be added and edited.
 - **Ontology & Terminology Inspector**: Maintain canonical concepts (`concepts.json`) with multilingual labels, aliases, definitions, and semantic relations, inspectable via the scalable document-terms sidebar or the editorial Terminology directory (with BM25 Top 3 related documents).
-- **Interactive Knowledge Graph**: Explore how Concepts and Documents connect across three views — **Full Nexus**, **Concepts**, and **Local** — with color/stroke/arrow-coded relation styles, floating legend, pan, zoom, drag, click-empty/Esc deselect, and `Related Documents` navigation.
+- **Note Library & Tags**: Find notes by text, domain tags and review state, sorted by date or title. The sidebar keeps the 8 most recently read notes, and tags in an article open the library filtered.
+- **Interactive Knowledge Graph**: See what connects to **one note** (and move from node to node with "Center on this") or to **one tag**, with color/stroke/arrow-coded relation styles, floating legend, pan, zoom, drag, click-empty/Esc deselect, and `Related Documents` navigation.
 - **Settings & Bilingual UI (`繁體中文` / `English`)**: Switch theme (Editorial Minimal Light / Dark) and unified language pack (controlling UI, Concept labels/definitions, and Knowledge Graph relations while keeping each article in its original language).
 - **Instant Global Search (`Cmd+K`)**: Fuzzy-search across all documents (at any folder depth) and terminology from anywhere in the app.
-- **Review Tracking & Composable Mentorion Integration**: Track personal review progress per note (`review: fresh | reviewed`) with one-click toggling and sidebar filtering; optionally compose with a running [Mentorion](../Mentorion) instance (auto-discovered via `~/.mentorion/runtime.json` or `MENTORION_API_URL`) for spaced repetition, active recall quizzes, and automatic sync.
+- **Review Tracking & Composable Mentorion Integration**: Track personal review progress per note (`review: fresh | reviewed`) with one-click toggling and library filtering; optionally compose with a running [Mentorion](../Mentorion) instance (auto-discovered via `~/.mentorion/runtime.json` or `MENTORION_API_URL`) for spaced repetition, active recall quizzes, and automatic sync.
 
 ## Quick start
 
@@ -51,6 +52,7 @@ The built-in sample `knowledge/` dataset loads by default; to use your own priva
 ## Terminology
 
 - **Document (Note)**: A Markdown (`.md`) file representing a knowledge write-up or topic, linking to Ontology concepts and related notes, with optional in-Reader editing, sentence comments, and a notes/marginalia area.
+- **Tag**: A domain a note belongs to (`tags`, 1–3 per note), chosen from the fixed list in `data/ontology/tags.json`. Specific ideas are Concepts, not tags.
 - **Document Status**: A frontmatter maturity flag (`status`) tracking a note's lifecycle:
   - **`draft`**: Work-in-progress or private scratch notes; excluded from public/static exports.
   - **`seed`**: Early-stage idea or initial capture that will be expanded and refined over time.
@@ -83,8 +85,8 @@ Shared folder-level map for readers and agents. Describe directory responsibilit
 ```text
 Nexus/
 ├── knowledge/                 # Public demo SSOT (sample dataset only; real notes live in a private vault)
-│   ├── wiki/                  # Depth-agnostic .md Document Bundles (Title Case category folders)
-│   ├── data/ontology/         # concepts.json: canonical Ontology concepts & relations
+│   ├── wiki/                  # Depth-agnostic .md Document Bundles
+│   ├── data/ontology/         # concepts.json: canonical Ontology concepts & relations; tags.json: domain tags
 │   ├── raw/                   # Optional unorganized raw sources (AI read-only)
 │   └── outputs/               # Optional AI reports & analyses
 │

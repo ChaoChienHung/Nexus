@@ -2,6 +2,8 @@
 id: doc.welcome_to_nexus
 title: Welcome to Nexus (Demo)
 summary: A hands-on example note demonstrating Markdown reading, inline terminology links, sentence comments, marginalia, and Knowledge Graph compilation.
+tags:
+  - getting-started
 concepts:
   - concept.knowledge_base
   - concept.evergreen_note

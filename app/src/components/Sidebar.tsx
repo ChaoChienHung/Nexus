@@ -1,10 +1,8 @@
-import { useMemo, useState } from 'react';
 import {
   BookOpen,
-  ChevronDown,
-  ChevronRight,
   GraduationCap,
   Inbox,
+  Library,
   Lock,
   Network,
   NotebookPen,
@@ -12,40 +10,12 @@ import {
   Settings,
 } from 'lucide-react';
 import { UI_COPY, type UiLang } from '../i18n';
-import type { CategoryTreeNode, MentorionCapability } from '../../server/types';
+import type { IndexedDocument, MentorionCapability } from '../../server/types';
 
-export type MainView = 'home' | 'reader' | 'graph' | 'ontology' | 'raw' | 'mentorion';
-type ReviewFilter = 'all' | 'fresh';
-
-function filterFreshTree(nodes: CategoryTreeNode[]): CategoryTreeNode[] {
-  const result: CategoryTreeNode[] = [];
-  for (const node of nodes) {
-    if (node.type === 'document') {
-      if (node.review === 'fresh') result.push(node);
-    } else if (node.children) {
-      const filteredChildren = filterFreshTree(node.children);
-      if (filteredChildren.length > 0) {
-        result.push({ ...node, children: filteredChildren });
-      }
-    }
-  }
-  return result;
-}
-
-function countFreshDocs(nodes: CategoryTreeNode[]): number {
-  let count = 0;
-  for (const node of nodes) {
-    if (node.type === 'document') {
-      if (node.review === 'fresh') count += 1;
-    } else if (node.children) {
-      count += countFreshDocs(node.children);
-    }
-  }
-  return count;
-}
+export type MainView = 'home' | 'library' | 'reader' | 'graph' | 'ontology' | 'raw' | 'mentorion';
 
 interface SidebarProps {
-  tree: CategoryTreeNode[];
+  recentDocs: IndexedDocument[];
   activeView: MainView;
   activeDocId: string | null;
   docCount: number;
@@ -61,81 +31,8 @@ interface SidebarProps {
   onRetryMentorion: () => void;
 }
 
-function TreeBranch({
-  nodes,
-  depth,
-  activeDocId,
-  freshLabel,
-  reviewedLabel,
-  onSelectDoc,
-}: {
-  nodes: CategoryTreeNode[];
-  depth: number;
-  activeDocId: string | null;
-  freshLabel: string;
-  reviewedLabel: string;
-  onSelectDoc: (docId: string) => void;
-}) {
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-
-  return (
-    <>
-      {nodes.map((node) => {
-        if (node.type === 'category') {
-          const isCollapsed = !!collapsed[node.path];
-          return (
-            <div key={node.path}>
-              <button
-                className="tree-row tree-row-category"
-                style={{ paddingLeft: 10 + depth * 14 }}
-                onClick={() =>
-                  setCollapsed((prev) => ({ ...prev, [node.path]: !prev[node.path] }))
-                }
-              >
-                {isCollapsed ? (
-                  <ChevronRight size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                ) : (
-                  <ChevronDown size={14} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-                )}
-                <span className="tree-row-label">{node.name}</span>
-              </button>
-              {!isCollapsed && node.children && (
-                <TreeBranch
-                  nodes={node.children}
-                  depth={depth + 1}
-                  activeDocId={activeDocId}
-                  freshLabel={freshLabel}
-                  reviewedLabel={reviewedLabel}
-                  onSelectDoc={onSelectDoc}
-                />
-              )}
-            </div>
-          );
-        }
-
-        const isActive = node.docId === activeDocId;
-        return (
-          <button
-            key={node.path}
-            className={`tree-row ${isActive ? 'active' : ''}`}
-            style={{ paddingLeft: 24 + depth * 14 }}
-            onClick={() => node.docId && onSelectDoc(node.docId)}
-          >
-            <span className="tree-row-label">{node.title || node.name}</span>
-            <span
-              className={`tree-review-dot ${node.review === 'reviewed' ? 'reviewed' : ''}`}
-              title={node.review === 'reviewed' ? reviewedLabel : freshLabel}
-              aria-label={node.review === 'reviewed' ? reviewedLabel : freshLabel}
-            />
-          </button>
-        );
-      })}
-    </>
-  );
-}
-
 export function Sidebar({
-  tree,
+  recentDocs,
   activeView,
   activeDocId,
   docCount,
@@ -151,13 +48,6 @@ export function Sidebar({
   onRetryMentorion,
 }: SidebarProps) {
   const t = UI_COPY[lang];
-  const [reviewFilter, setReviewFilter] = useState<ReviewFilter>('all');
-
-  const freshCount = useMemo(() => countFreshDocs(tree), [tree]);
-  const visibleTree = useMemo(
-    () => (reviewFilter === 'fresh' ? filterFreshTree(tree) : tree),
-    [reviewFilter, tree],
-  );
 
   return (
     <aside className="sidebar">
@@ -198,6 +88,16 @@ export function Sidebar({
             <span>{t.quickNotes}</span>
           </span>
           <span className="nav-shortcut">⌘.</span>
+        </button>
+        <button
+          className={`nav-item ${activeView === 'library' ? 'active' : ''}`}
+          onClick={() => onChangeView('library')}
+        >
+          <span className="nav-item-left">
+            <Library size={16} />
+            <span>{t.library}</span>
+          </span>
+          <span className="nav-shortcut">{docCount}</span>
         </button>
         <button
           className={`nav-item ${activeView === 'graph' ? 'active' : ''}`}
@@ -261,38 +161,25 @@ export function Sidebar({
 
       <div className="sidebar-tree">
         <div className="sidebar-section-header">
-          <span className="sidebar-section-label">{t.documents}</span>
-          <div className="sidebar-filter-pills">
-            <button
-              className={`sidebar-filter-btn ${reviewFilter === 'all' ? 'active' : ''}`}
-              onClick={() => setReviewFilter('all')}
-            >
-              {t.filterAll}
-            </button>
-            <button
-              className={`sidebar-filter-btn ${reviewFilter === 'fresh' ? 'active' : ''}`}
-              onClick={() => setReviewFilter('fresh')}
-            >
-              {t.filterFresh}
-              {freshCount > 0 ? ` (${freshCount})` : ''}
-            </button>
-          </div>
+          <span className="sidebar-section-label">{t.recentDocs}</span>
         </div>
-        {visibleTree.length === 0 ? (
-          <div className="sidebar-empty-hint">{t.noFreshDocs}</div>
-        ) : (
-          <TreeBranch
-            nodes={visibleTree}
-            depth={0}
-            activeDocId={activeView === 'reader' ? activeDocId : null}
-            freshLabel={t.reviewFresh}
-            reviewedLabel={t.reviewReviewed}
-            onSelectDoc={(docId) => {
-              onSelectDoc(docId);
-              onChangeView('reader');
-            }}
-          />
-        )}
+        {recentDocs.length === 0 && <div className="sidebar-empty-hint">{t.recentDocsEmpty}</div>}
+        {recentDocs.map((d) => (
+          <button
+            key={d.id}
+            className={`tree-row ${activeView === 'reader' && d.id === activeDocId ? 'active' : ''}`}
+            title={d.title}
+            onClick={() => onSelectDoc(d.id)}
+          >
+            <span className="tree-row-label">{d.title}</span>
+            <span
+              className={`tree-review-dot ${d.review === 'reviewed' ? 'reviewed' : ''}`}
+              role="img"
+              title={d.review === 'reviewed' ? t.reviewReviewed : t.reviewFresh}
+              aria-label={d.review === 'reviewed' ? t.reviewReviewed : t.reviewFresh}
+            />
+          </button>
+        ))}
       </div>
 
       <div className="sidebar-footer">

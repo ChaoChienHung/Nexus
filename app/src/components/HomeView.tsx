@@ -3,6 +3,7 @@ import {
   BookOpen,
   ChevronDown,
   GraduationCap,
+  Library,
   Lock,
   Network,
   Search,
@@ -127,7 +128,7 @@ export function HomeView({
           </h2>
 
           <div
-            className={`home-options-grid ${showMentorion ? 'cols-4' : 'cols-3'}`}
+            className={`home-options-grid ${showMentorion ? 'cols-5' : 'cols-4'}`}
           >
             <button
               className="home-option-card reveal-block"
@@ -140,6 +141,19 @@ export function HomeView({
               </span>
               <span className="home-option-label">{t.search}</span>
               <span className="home-option-hint">⌘K</span>
+            </button>
+
+            <button
+              className="home-option-card reveal-block"
+              data-reveal
+              style={{ transitionDelay: '95ms' }}
+              onClick={() => onChangeView('library')}
+            >
+              <span className="home-option-icon">
+                <Library size={28} strokeWidth={1.6} />
+              </span>
+              <span className="home-option-label">{t.library}</span>
+              <span className="home-option-hint">{t.docsCount(documents.length)}</span>
             </button>
 
             <button

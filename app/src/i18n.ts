@@ -1,4 +1,4 @@
-import type { GraphEdgeType, OntologyConcept } from '../server/types';
+import type { GraphEdgeType, OntologyConcept, TagDefinition } from '../server/types';
 
 export type UiLang = 'zh-Hant' | 'en';
 
@@ -84,13 +84,26 @@ export function getConceptContext(concept: OntologyConcept, lang: UiLang): strin
     : concept.contexts.en || concept.contexts['zh-Hant'];
 }
 
+export function getTagLabel(tag: TagDefinition, lang: UiLang): string {
+  return tag.labels[lang] || tag.labels.en || tag.id;
+}
+
 export const UI_COPY = {
   'zh-Hant': {
     search: '搜尋',
     searchPlaceholder: '搜尋文件或術語...',
     knowledgeGraph: '知識圖譜',
     terminology: '術語庫',
-    documents: '文件',
+    library: '筆記庫',
+    librarySearch: '搜尋標題、摘要或術語...',
+    librarySort: '排序',
+    librarySortLabel: { updated: '最近更新', created: '最近建立', title: '標題' },
+    libraryFilteredCount: (n: number, total: number) => `${total} 篇中的 ${n} 篇`,
+    libraryClear: '清除篩選',
+    libraryEmpty: '沒有符合這些條件的文件。',
+    tags: '標籤',
+    recentDocs: '最近閱讀',
+    recentDocsEmpty: '讀過的文件會出現在這裡。',
     docsCount: (n: number) => `${n} 篇文件`,
     termsCount: (n: number) => `${n} 個術語`,
     settings: '設定',
@@ -156,9 +169,11 @@ export const UI_COPY = {
     alsoMentioned: '內文提及',
     allDocTerms: (n: number) => `本篇所有術語 (${n})`,
     relations: '概念關係',
-    fullNexus: '完整圖譜',
-    conceptsOnly: '僅概念',
-    localGraph: '局部視角',
+    graphTag: '單一標籤',
+    graphTagSelect: '選擇標籤',
+    graphCenter: '以此為中心',
+    graphEmpty: '這裡還沒有可以顯示的關聯。',
+    graphNote: '單篇',
     graphPrunedEdges: '精簡骨幹',
     graphAllEdges: '全部邊',
     graphPrunedTooltip: '依概念圖加權距離與每篇上限隱藏可遞移到達的冗餘邊；點擊可切換顯示全部邊',
@@ -230,7 +245,7 @@ export const UI_COPY = {
     rawCopiedRef: '已複製出處 Markdown 連結',
     rawOpenFile: '開啟原檔',
     rawDeleteConfirm: '確定要從 raw/ 刪除此檔案？',
-    scopeAllCategories: '全部分類',
+    scopeAllTags: '全部標籤',
     vaultSection: '知識庫 Vault',
     vaultHint: '切換本地知識庫資料夾（無需重啟服務）',
     vaultAddPlaceholder: '輸入本地 Vault 路徑（如 ~/Desktop/My-Vault）',
@@ -239,7 +254,7 @@ export const UI_COPY = {
     askTab: '問答',
     askPlaceholder: '針對筆記內容或術語提問...',
     askScopeDoc: '本篇筆記',
-    askScopeCategory: '目前分類',
+    askScopeTag: '同標籤',
     askScopeVault: '整個知識庫',
     askProviderRetrieval: '離線檢索',
     askProviderOllama: 'Ollama',
@@ -283,15 +298,22 @@ export const UI_COPY = {
     askLocalGraphBadge: (nodes: number, edges: number) => `圖譜 ${nodes}節點·${edges}邊`,
     hideDrafts: (n: number) => `隱藏草稿 (${n})`,
     showDrafts: (n: number) => `顯示草稿 (${n})`,
-    groupByCategory: '分類框選',
-    groupByCategoryTooltip: '依分類將節點聚類並以虛線框區隔不同主題',
   },
   en: {
     search: 'Search',
     searchPlaceholder: 'Search documents or terminology...',
     knowledgeGraph: 'Knowledge Graph',
     terminology: 'Terminology',
-    documents: 'Documents',
+    library: 'Library',
+    librarySearch: 'Search titles, summaries or terms...',
+    librarySort: 'Sort',
+    librarySortLabel: { updated: 'Updated', created: 'Created', title: 'Title' },
+    libraryFilteredCount: (n: number, total: number) => `${n} of ${total} docs`,
+    libraryClear: 'Clear filters',
+    libraryEmpty: 'No documents match these filters.',
+    tags: 'Tags',
+    recentDocs: 'Recently read',
+    recentDocsEmpty: 'Documents you read appear here.',
     docsCount: (n: number) => `${n} docs`,
     termsCount: (n: number) => `${n} terms`,
     settings: 'Settings',
@@ -357,9 +379,11 @@ export const UI_COPY = {
     alsoMentioned: 'Also Mentioned',
     allDocTerms: (n: number) => `All terms in document (${n})`,
     relations: 'Relations',
-    fullNexus: 'Full Nexus',
-    conceptsOnly: 'Concepts',
-    localGraph: 'Local',
+    graphTag: 'One tag',
+    graphTagSelect: 'Choose a tag',
+    graphCenter: 'Center on this',
+    graphEmpty: 'No connections to show here yet.',
+    graphNote: 'One note',
     graphPrunedEdges: 'Backbone',
     graphAllEdges: 'All Edges',
     graphPrunedTooltip: 'Hides transitive/capped doc-to-concept edges reachable via the concept graph; click to toggle all edges',
@@ -431,7 +455,7 @@ export const UI_COPY = {
     rawCopiedRef: 'Copied provenance Markdown link',
     rawOpenFile: 'Open source',
     rawDeleteConfirm: 'Remove this file from raw/?',
-    scopeAllCategories: 'All Categories',
+    scopeAllTags: 'All tags',
     vaultSection: 'Knowledge Vault',
     vaultHint: 'Switch active local vault directory without restarting',
     vaultAddPlaceholder: 'Local vault path (e.g. ~/Desktop/My-Vault)',
@@ -440,7 +464,7 @@ export const UI_COPY = {
     askTab: 'Ask',
     askPlaceholder: 'Ask about this note or your vault...',
     askScopeDoc: 'This Note',
-    askScopeCategory: 'Category',
+    askScopeTag: 'Same tag',
     askScopeVault: 'Full Vault',
     askProviderRetrieval: 'Offline Search',
     askProviderOllama: 'Ollama',
@@ -484,7 +508,5 @@ export const UI_COPY = {
     askLocalGraphBadge: (nodes: number, edges: number) => `Graph ${nodes}n·${edges}e`,
     hideDrafts: (n: number) => `Hide Drafts (${n})`,
     showDrafts: (n: number) => `Show Drafts (${n})`,
-    groupByCategory: 'Group',
-    groupByCategoryTooltip: 'Cluster nodes by category inside color-coded dashed borders',
   },
 } as const;

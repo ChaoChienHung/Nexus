@@ -8,8 +8,8 @@ Status: Active baseline for Nexus v0
 ```text
 knowledge/
 ├── raw/                                 # Optional: unorganized raw sources (PDFs, transcripts, clippings; AI read-only)
-├── wiki/                                # Compiled SSOT: depth-agnostic category tree + Document Bundles
-│   └── <Category/...>/<doc-slug>/       # Any folder containing index.md is a Document Bundle
+├── wiki/                                # Compiled SSOT: Document Bundles at any folder depth
+│   └── <any/folders>/<doc-slug>/        # Any folder containing index.md is a Document Bundle
 │       ├── index.md                     # Source of truth for document metadata, body, and notes area
 │       ├── comments.json                # Optional sentence-level comments sidecar
 │       ├── questions.json               # Optional active-recall quiz questions sidecar (shared with Mentorion)
@@ -18,13 +18,14 @@ knowledge/
 ├── outputs/                             # Optional: AI-generated reports, analyses, and health-check logs
 └── data/
     └── ontology/
-        └── concepts.json                # Canonical Ontology concepts & semantic relations
+        ├── concepts.json                # Canonical Ontology concepts & semantic relations
+        └── tags.json                    # Optional: the allowed domain tags (section 3b)
 ```
 
 ### Depth-Agnostic Rule
 - A directory under `knowledge/wiki/` is a **Document Bundle** if and only if it contains `index.md`.
-- Ancestor directories without `index.md` form the **Category Tree** (arbitrary nesting depth). Use clear, professional Title Case names (e.g., `Artificial Intelligence/Machine Learning/`) because category folder names render directly in the Reader sidebar.
-- Moving a Document Bundle to a shallower or deeper category folder never breaks internal links because references resolve by stable frontmatter `id` (`doc.*`), not file path.
+- Folders above a bundle carry no meaning: `tags` record the domain, and nothing in Nexus reads the folder path as a category. A flat `wiki/<doc-slug>/` is fine.
+- Moving a Document Bundle to another folder never breaks internal links because references resolve by stable frontmatter `id` (`doc.*`), not file path.
 
 ---
 
@@ -36,6 +37,8 @@ knowledge/
 id: doc.clustering_foundations
 title: Clustering Foundations
 summary: How unsupervised clustering reveals latent structure without labels.
+tags:
+  - machine-learning
 concepts:
   - concept.clustering
   - concept.unsupervised_learning
@@ -52,6 +55,7 @@ updated: 2026-11-21
 - `id` (required): Stable identifier prefixed with `doc.` in `snake_case`.
 - `title` (required): Human-readable title.
 - `summary` (optional): 1–2 sentence overview for search results and graph previews.
+- `tags` (1–3 per note): The domains the note belongs to, main one first, chosen only from `tags.json` (section 3b). Use `concepts` for specific ideas.
 - `concepts` (optional): Canonical `concept.*` IDs from `concepts.json`.
 - `related_docs` (optional): Canonical `doc.*` IDs.
 - `status` (optional, default `seed`): `draft` documents are hidden from public/static exports.
@@ -210,6 +214,28 @@ Compatible with `Ludwigia`'s ontology schema (`concept_id`, `labels`, `aliases`,
   - Taxonomic / structural: `is_a`, `part_of`, `generalizes`, `example_of`
   - Functional / causal: `depends_on`, `enables`, `solves`, `used_in`, `influences`
   - Associative / comparative: `contrasts_with`, `relates_to`
+
+---
+
+## 3b. Tag List (`data/ontology/tags.json`)
+
+```json
+{
+  "version": 1,
+  "tags": [
+    {
+      "id": "machine-learning",
+      "labels": { "en": "Machine learning", "zh-Hant": "機器學習" },
+      "description": "What belongs here, and what does not"
+    }
+  ]
+}
+```
+
+- `id`: Stable kebab-case value used in note frontmatter. `labels.en` and `labels.zh-Hant` are what the Reader shows.
+- The file order is the display order in the library, search and graph.
+- To use a new tag, add it here first. With this file present, the Indexer warns about a note with no tags or an unknown one. A note with more than 3 tags always gives a warning.
+- Without this file, the tags in use become the list and are not checked.
 
 ---
 

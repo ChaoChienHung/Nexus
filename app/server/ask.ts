@@ -3,7 +3,7 @@ import { serializeLocalGraphForPrompt } from './localGraph';
 import type { NexusIndex } from './types';
 
 export type AskProvider = 'ollama' | 'openai' | 'anthropic' | 'gemini' | 'retrieval';
-export type AskScope = 'doc' | 'category' | 'vault';
+export type AskScope = 'doc' | 'tag' | 'vault';
 
 export interface AskCitation {
   docId: string;
@@ -32,7 +32,7 @@ export interface AskRequest {
   citedItems?: AskCitedQuestion[];
   scope: AskScope;
   docId?: string;
-  category?: string;
+  tag?: string;
   includeLocalGraph?: boolean;
   provider: AskProvider;
   baseUrl?: string;
@@ -111,7 +111,7 @@ function buildGroundedContext(index: NexusIndex, req: AskRequest): {
   localGraphSummaryLines: string[];
 } {
   const lang = req.lang ?? 'zh-Hant';
-  const category = req.scope === 'category' ? req.category : undefined;
+  const tags = req.scope === 'tag' && req.tag ? [req.tag] : undefined;
   const docId = req.scope === 'doc' ? req.docId : undefined;
 
   const citedItems = (req.citedItems ?? []).filter((c) => c.quote.trim().length > 0);
@@ -124,13 +124,13 @@ function buildGroundedContext(index: NexusIndex, req: AskRequest): {
 
   const sectionHits = searchSections(index, retrievalQuery, {
     limit: 6,
-    category,
+    tags,
     docId,
   });
 
   const searchRes = searchNexus(index, retrievalQuery, {
     limit: 5,
-    category,
+    tags,
   });
 
   const citations: AskCitation[] = [];

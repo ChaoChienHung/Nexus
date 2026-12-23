@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react
 import { Menu, Search } from 'lucide-react';
 import type {
   DocReviewStatus,
+  IndexedDocument,
   NexusCapabilities,
   NexusIndex,
   SentenceComment,
@@ -24,17 +25,18 @@ import {
 } from './api';
 import { Sidebar, type MainView } from './components/Sidebar';
 import { HomeView } from './components/HomeView';
+import { EMPTY_LIBRARY_STATE, LibraryView, type LibraryState } from './components/LibraryView';
 import { DocumentReader } from './components/DocumentReader';
 import { RightPanel, type RightTab } from './components/RightPanel';
 import type { ChatTurn } from './components/AskPanel';
 import type { AskCitedQuestion } from '../server/ask';
-import { KnowledgeGraph, type GraphMode } from './components/KnowledgeGraph';
+import { KnowledgeGraph } from './components/KnowledgeGraph';
 import { OntologyBrowser } from './components/OntologyBrowser';
 import { RawInboxView } from './components/RawInboxView';
 import { CommandPalette } from './components/CommandPalette';
 import { QuickNotes } from './components/QuickNotes';
 import { SettingsModal } from './components/SettingsModal';
-import { UI_COPY, type UiLang } from './i18n';
+import { getTagLabel, UI_COPY, type UiLang } from './i18n';
 import type { VaultOption } from '../server/types';
 
 const MentorionView = lazy(() =>
@@ -55,6 +57,18 @@ const DEFAULT_CAPABILITIES: NexusCapabilities = {
 const NARROW_QUERY = '(max-width: 960px)';
 const isNarrow = () => window.matchMedia(NARROW_QUERY).matches;
 
+const RECENT_LIMIT = 8;
+const recentKey = (vaultPath: string) => `nexus-recent-docs:${vaultPath}`;
+
+function readRecentIds(vaultPath: string): string[] {
+  try {
+    const saved: unknown = JSON.parse(window.localStorage.getItem(recentKey(vaultPath)) ?? '[]');
+    return Array.isArray(saved) ? saved.filter((id) => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 export function App() {
   const [index, setIndex] = useState<NexusIndex | null>(null);
   const [capabilities, setCapabilities] = useState<NexusCapabilities>(DEFAULT_CAPABILITIES);
@@ -73,10 +87,8 @@ export function App() {
   const [rightTab, setRightTab] = useState<RightTab>('annotations');
   const [rightPanelOpen, setRightPanelOpen] = useState(() => !isNarrow());
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [graphModeRequest, setGraphModeRequest] = useState<{
-    mode: GraphMode;
-    seq: number;
-  } | null>(null);
+  const [library, setLibrary] = useState<LibraryState>(EMPTY_LIBRARY_STATE);
+  const [recentIds, setRecentIds] = useState<string[]>([]);
   const [askMessages, setAskMessages] = useState<ChatTurn[]>([]);
   const [pendingAskCites, setPendingAskCites] = useState<AskCitedQuestion[]>([]);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -101,6 +113,20 @@ export function App() {
     document.documentElement.setAttribute('lang', lang);
     window.localStorage.setItem('nexus-lang', lang);
   }, [lang]);
+
+  // Reading history is kept per vault, in this browser only
+  useEffect(() => {
+    setRecentIds(activeVaultPath ? readRecentIds(activeVaultPath) : []);
+    setLibrary(EMPTY_LIBRARY_STATE);
+  }, [activeVaultPath]);
+
+  useEffect(() => {
+    if (activeView !== 'reader' || !activeDocId || !activeVaultPath) return;
+    const next = [activeDocId, ...readRecentIds(activeVaultPath).filter((id) => id !== activeDocId)]
+      .slice(0, RECENT_LIMIT);
+    window.localStorage.setItem(recentKey(activeVaultPath), JSON.stringify(next));
+    setRecentIds(next);
+  }, [activeView, activeDocId, activeVaultPath]);
 
   const closeDrawers = useCallback(() => {
     setSidebarOpen(false);
@@ -157,9 +183,9 @@ export function App() {
         setCapabilities(caps);
         setVaults(vaultData.vaults);
         setActiveVaultPath(vaultData.activePath);
-        if (data.documents.length > 0) {
-          setActiveDocId(data.documents[0].id);
-        }
+        const known = new Set(data.documents.map((d) => d.id));
+        const lastRead = readRecentIds(vaultData.activePath).find((id) => known.has(id));
+        setActiveDocId(lastRead ?? data.documents[0]?.id ?? null);
       })
       .catch((err) => setError(err instanceof Error ? err.message : String(err)));
   }, []);
@@ -197,6 +223,11 @@ export function App() {
   const docsMap = useMemo(
     () => new Map((index?.documents ?? []).map((d) => [d.id, d])),
     [index],
+  );
+
+  const tagLabels = useMemo(
+    () => new Map((index?.tags ?? []).map((tag) => [tag.id, getTagLabel(tag, lang)])),
+    [index, lang],
   );
 
   if (error) {
@@ -245,6 +276,11 @@ export function App() {
       setSectionJumpRequest(null);
     }
     setActiveView('reader');
+  }
+
+  function handleOpenTag(tag: string | null) {
+    setLibrary({ ...EMPTY_LIBRARY_STATE, tags: tag ? [tag] : [] });
+    setActiveView('library');
   }
 
   async function handleSwitchVault(vaultPath: string, label?: string) {
@@ -415,7 +451,9 @@ export function App() {
         <div className="drawer-backdrop" aria-hidden="true" onClick={closeDrawers} />
       )}
       <Sidebar
-        tree={index.tree}
+        recentDocs={recentIds
+          .map((id) => docsMap.get(id))
+          .filter((d): d is IndexedDocument => !!d)}
         activeView={activeView}
         activeDocId={activeDoc?.id ?? null}
         docCount={index.documents.length}
@@ -455,9 +493,24 @@ export function App() {
         />
       )}
 
+      {activeView === 'library' && (
+        <LibraryView
+          documents={index.documents}
+          tags={index.tags}
+          tagLabels={tagLabels}
+          conceptsMap={conceptsMap}
+          lang={lang}
+          state={library}
+          onChangeState={setLibrary}
+          onOpenDoc={handleSelectDoc}
+        />
+      )}
+
       {activeView === 'reader' && activeDoc && (
         <DocumentReader
           doc={activeDoc}
+          tagLabels={tagLabels}
+          onOpenTag={handleOpenTag}
           lang={lang}
           conceptsMap={conceptsMap}
           docsMap={docsMap}
@@ -490,7 +543,7 @@ export function App() {
           nodes={index.graph.nodes}
           edges={index.graph.edges}
           activeDocId={activeDoc?.id ?? null}
-          modeRequest={graphModeRequest}
+          tagLabels={tagLabels}
           theme={theme}
           lang={lang}
           conceptsMap={conceptsMap}
@@ -532,6 +585,7 @@ export function App() {
           <MentorionView
             mentorion={capabilities.mentorion}
             documents={index.documents}
+            tagLabels={tagLabels}
             lang={lang}
             onOpenDoc={handleSelectDoc}
             onRefreshCapabilities={() => refreshCapabilities(true)}
@@ -568,7 +622,6 @@ export function App() {
           onInspectConcept={handleInspectConcept}
           onSelectDoc={handleSelectDoc}
           onOpenLocalGraph={() => {
-            setGraphModeRequest((prev) => ({ mode: 'local', seq: (prev?.seq ?? 0) + 1 }));
             setActiveView('graph');
           }}
           onNotify={showToast}
@@ -590,6 +643,7 @@ export function App() {
         open={searchOpen}
         lang={lang}
         documents={index.documents}
+        tagLabels={tagLabels}
         concepts={index.concepts}
         onClose={() => setSearchOpen(false)}
         onSelectDoc={handleSelectDoc}

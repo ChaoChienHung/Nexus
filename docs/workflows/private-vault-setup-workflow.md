@@ -24,15 +24,16 @@ Nexus-Vault/
 ├── .gitignore
 ├── raw/                       # Optional: unorganized raw materials (PDFs, transcripts, clippings)
 ├── wiki/                      # Compiled SSOT: Document Bundles indexed by Nexus
-│   └── <Category/...>/<doc-slug>/
-│       ├── index.md           # Frontmatter (id, title, status, concepts, ...), body, and ## 備註
+│   └── <doc-slug>/
+│       ├── index.md           # Frontmatter (id, title, tags, concepts, ...), body, and ## 備註
 │       ├── comments.json      # Optional, created by Reader
 │       └── <asset.*>          # Optional local images/files
 ├── quick-notes/               # Optional: loose Quick Notes, created by Reader
 ├── outputs/                   # Optional: AI-generated reports & analyses
 └── data/
     └── ontology/
-        └── concepts.json      # Canonical Ontology concepts & directional relations
+        ├── concepts.json      # Canonical Ontology concepts & directional relations
+        └── tags.json          # Allowed domain tags for notes
 ```
 
 ---

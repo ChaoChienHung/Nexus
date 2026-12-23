@@ -7,7 +7,7 @@ function makeDoc(partial: Partial<IndexedDocument> & { id: string; title: string
     summary: '',
     status: 'evergreen',
     review: 'fresh',
-    categoryPath: ['General'],
+    tags: ['general'],
     slug: partial.id,
     bundleRelPath: `General/${partial.id}`,
     frontmatter: { id: partial.id, title: partial.title },

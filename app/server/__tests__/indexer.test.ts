@@ -16,7 +16,7 @@ describe('Nexus recursive indexer', () => {
 
     const welcome = idx.documents.find((d) => d.id === 'doc.welcome_to_nexus');
     expect(welcome).toBeDefined();
-    expect(welcome?.categoryPath).toEqual(['Demo', 'Getting Started']);
+    expect(welcome?.tags).toEqual(['getting-started']);
     expect(welcome?.comments.length).toBe(1);
     expect(welcome?.backlinks).toContain('doc.linking_and_graph_demo');
 
@@ -49,6 +49,38 @@ describe('Nexus recursive indexer', () => {
       const devIdx = buildNexusIndex(tmpDir, { includeDrafts: true });
       expect(devIdx.documents).toHaveLength(1);
       expect(devIdx.documents[0].review).toBe('fresh');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it('checks note tags against the tag list of the vault', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexus-tags-test-'));
+    const write = (slug: string, tags: string) => {
+      const dir = path.join(tmpDir, 'wiki', slug);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'index.md'), `---\nid: doc.${slug}\n${tags}---\n`);
+    };
+    try {
+      write('ok', 'tags:\n  - a\n  - b\n');
+      write('none', '');
+      write('many', 'tags: [a, b, c, d]\n');
+
+      // Without a list, the tags in use become the list and nothing is reported
+      const free = buildNexusIndex(tmpDir);
+      expect(free.tags.map((t) => t.id).sort()).toEqual(['a', 'b', 'c', 'd']);
+      expect(free.warnings).toEqual(['Document doc.many has 4 tags; the limit is 3.']);
+
+      fs.mkdirSync(path.join(tmpDir, 'data', 'ontology'), { recursive: true });
+      const list = ['a', 'b', 'c'].map((id) => ({ id, labels: { en: id, 'zh-Hant': id } }));
+      fs.writeFileSync(path.join(tmpDir, 'data', 'ontology', 'tags.json'), JSON.stringify({ tags: list }));
+      const checked = buildNexusIndex(tmpDir);
+      expect(checked.documents.find((d) => d.id === 'doc.ok')?.tags).toEqual(['a', 'b']);
+      expect(checked.warnings.sort()).toEqual([
+        'Document doc.many has 4 tags; the limit is 3.',
+        'Document doc.many uses unknown tag: d',
+        'Document doc.none has no tags; choose 1-3 from data/ontology/tags.json.',
+      ]);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

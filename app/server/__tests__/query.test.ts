@@ -5,9 +5,12 @@ import {
   getDocumentDetail,
   getGraphOverview,
   listAnnotations,
+  listDocuments,
   searchNexus,
 } from '../query';
 import { rankRelatedDocumentsForConcepts } from '../ranking';
+import { filterDocuments, sortDocuments, type DocumentFilter } from '../docFilter';
+import { scopeAroundNode, scopeToTag } from '../../src/components/graphScope';
 import type { IndexedDocument, NexusIndex, OntologyConcept } from '../types';
 
 function makeFixtureIndex(): NexusIndex {
@@ -65,7 +68,7 @@ function makeFixtureIndex(): NexusIndex {
       summary: 'How Ontology enables a personal Knowledge Graph.',
       status: 'evergreen',
       review: 'reviewed',
-      categoryPath: ['Architecture'],
+      tags: ['architecture', 'workflow'],
       slug: 'ontology-guide',
       bundleRelPath: 'Architecture/ontology-guide',
       frontmatter: { id: 'doc.ontology_guide', title: 'Ontology & Knowledge Graph Guide' },
@@ -108,7 +111,7 @@ function makeFixtureIndex(): NexusIndex {
       summary: 'Organizing evergreen notes in plain text.',
       status: 'seed',
       review: 'fresh',
-      categoryPath: ['Workflow'],
+      tags: ['workflow'],
       slug: 'pkm-notes',
       bundleRelPath: 'Workflow/pkm-notes',
       frontmatter: { id: 'doc.pkm_notes', title: 'Personal Knowledge Base Setup' },
@@ -130,9 +133,9 @@ function makeFixtureIndex(): NexusIndex {
 
   return {
     generatedAt: '2026-11-23T00:00:00Z',
-    tree: [
-      { name: 'Architecture', path: 'Architecture', type: 'category', children: [] },
-      { name: 'Workflow', path: 'Workflow', type: 'category', children: [] },
+    tags: [
+      { id: 'architecture', labels: { en: 'Architecture', 'zh-Hant': '架構' } },
+      { id: 'workflow', labels: { en: 'Workflow', 'zh-Hant': '工作流' } },
     ],
     documents,
     concepts,
@@ -232,6 +235,46 @@ describe('query engine', () => {
     const index = makeFixtureIndex();
     const overview = getGraphOverview(index);
     expect(overview.counts).toEqual({ documents: 2, concepts: 4, edges: 6, warnings: 0 });
-    expect(overview.categories).toEqual(['Architecture', 'Workflow']);
+    expect(overview.tags.map((t) => [t.id, t.documents])).toEqual([
+      ['architecture', 1],
+      ['workflow', 2],
+    ]);
+  });
+
+  it('lists notes by combined filters and rejects unknown tags', () => {
+    const index = makeFixtureIndex();
+    const ids = (filter: DocumentFilter) => listDocuments(index, filter).documents.map((d) => d.id);
+
+    expect(ids({ tags: ['workflow'] })).toHaveLength(2);
+    expect(ids({ tags: ['workflow', 'architecture'] })).toEqual(['doc.ontology_guide']);
+    expect(ids({ tags: ['workflow'], review: 'fresh' })).toEqual(['doc.pkm_notes']);
+    // An explained and a mentioned concept both count
+    expect(ids({ concepts: ['concept.ontology', 'concept.knowledge_graph'] })).toEqual([
+      'doc.ontology_guide',
+    ]);
+    expect(listDocuments(index, {}, 1)).toMatchObject({ total: 2, documents: [{}] });
+    expect(() => ids({ tags: ['typo'] })).toThrow(/Unknown tag: typo.*architecture, workflow/);
+    expect(() => searchNexus(index, 'PKM', { tags: ['typo'] })).toThrow(/Unknown tag/);
+  });
+
+  it('sorts newest first and drops undated notes under a date filter', () => {
+    const [a, b] = makeFixtureIndex().documents;
+    const docs = [{ ...a, updated: '2026-11-01' }, { ...b, updated: '2026-12-01' }];
+    expect(sortDocuments(docs, 'updated').map((d) => d.id)).toEqual([b.id, a.id]);
+    expect(filterDocuments([...docs, a], { updatedSince: '2026-12-01' })).toEqual([docs[1]]);
+  });
+
+  it('scopes the graph to one node or one tag', () => {
+    const { graph, documents } = makeFixtureIndex();
+    const around = scopeAroundNode(graph.nodes, graph.edges, 'doc.pkm_notes');
+    expect(around.nodes.map((n) => n.id).sort()).toEqual([
+      'concept.knowledge_base',
+      'doc.ontology_guide',
+      'doc.pkm_notes',
+    ]);
+    // Mentioned concepts stay out of the tag view
+    const tagged = scopeToTag(graph.nodes, graph.edges, documents, 'architecture');
+    expect(tagged.nodes.map((n) => n.id).sort()).toEqual(['concept.ontology', 'doc.ontology_guide']);
+    expect(tagged.edges.map((e) => e.id)).toEqual(['e3']);
   });
 });

@@ -1,3 +1,4 @@
+import { filterDocuments, sortDocuments, type DocumentFilter } from './docFilter';
 import { tokenizeBilingual } from './ranking';
 import type {
   ConceptRankedDoc,
@@ -9,6 +10,7 @@ import type {
   NexusIndex,
   OntologyConcept,
   SentenceComment,
+  TagDefinition,
 } from './types';
 
 const BM25_K1 = 1.5;
@@ -35,7 +37,7 @@ export interface DocumentSearchHit {
   summary: string;
   status: DocStatus;
   review: DocReviewStatus;
-  categoryPath: string[];
+  tags: string[];
   concepts: string[];
   score: number;
 }
@@ -43,7 +45,7 @@ export interface DocumentSearchHit {
 export interface SectionSearchHit {
   docId: string;
   docTitle: string;
-  categoryPath: string[];
+  tags: string[];
   heading: string;
   slug: string;
   level: number;
@@ -53,7 +55,7 @@ export interface SectionSearchHit {
 
 export interface SearchResult {
   query: string;
-  category?: string;
+  tags?: string[];
   concepts: ConceptSearchHit[];
   documents: DocumentSearchHit[];
 }
@@ -73,7 +75,7 @@ export interface SubgraphDocumentSummary {
   summary: string;
   status: DocStatus;
   review: DocReviewStatus;
-  categoryPath: string[];
+  tags: string[];
   linkTypes: Array<'explains' | 'mentions' | 'semantic'>;
 }
 
@@ -121,7 +123,7 @@ export interface DocumentDetailResult {
   summary: string;
   status: DocStatus;
   review: DocReviewStatus;
-  categoryPath: string[];
+  tags: string[];
   bundleRelPath: string;
   concepts: string[];
   mentionedConcepts: string[];
@@ -158,7 +160,7 @@ export interface GraphOverviewResult {
     edges: number;
     warnings: number;
   };
-  categories: string[];
+  tags: TagSummary[];
   concepts: Array<{
     concept_id: string;
     kind: string;
@@ -170,7 +172,7 @@ export interface GraphOverviewResult {
     title: string;
     status: DocStatus;
     review: DocReviewStatus;
-    categoryPath: string[];
+    tags: string[];
   }>;
   warnings: string[];
 }
@@ -324,27 +326,75 @@ function scoreDocumentsBM25(
   return scores;
 }
 
-function matchesCategoryScope(categoryPath: string[], category?: string): boolean {
-  if (!category?.trim()) return true;
-  const scope = category.trim().toLowerCase().replace(/^\/+|\/+$/g, '');
-  const docCat = categoryPath.join('/').toLowerCase();
-  return docCat === scope || docCat.startsWith(`${scope}/`);
+/** Rejects a tag outside the vault's list, naming the valid ones so the caller can correct it. */
+export function assertKnownTags(index: NexusIndex, tags: string[]): void {
+  const known = index.tags.map((t) => t.id);
+  const unknown = tags.filter((t) => !known.includes(t));
+  if (unknown.length > 0) {
+    throw new Error(`Unknown tag: ${unknown.join(', ')}. Available tags: ${known.join(', ')}`);
+  }
+}
+
+export interface TagSummary extends TagDefinition {
+  documents: number;
+}
+
+/** The vault's domains with how many notes each covers. */
+export function listTags(index: NexusIndex): TagSummary[] {
+  return index.tags.map((tag) => ({
+    ...tag,
+    documents: index.documents.filter((d) => d.tags.includes(tag.id)).length,
+  }));
+}
+
+export interface DocumentListResult {
+  total: number;
+  documents: Array<{
+    id: string;
+    title: string;
+    summary: string;
+    tags: string[];
+    review: DocReviewStatus;
+    updated?: string;
+    path: string;
+  }>;
+}
+
+/** Lists notes by filter alone, newest first; `total` counts matches beyond `limit`. */
+export function listDocuments(
+  index: NexusIndex,
+  filter: DocumentFilter,
+  limit = 50,
+): DocumentListResult {
+  assertKnownTags(index, filter.tags ?? []);
+  const matches = sortDocuments(filterDocuments(index.documents, filter), 'updated');
+  return {
+    total: matches.length,
+    documents: matches.slice(0, limit).map((d) => ({
+      id: d.id,
+      title: d.title,
+      summary: d.summary,
+      tags: d.tags,
+      review: d.review,
+      updated: d.updated,
+      path: `wiki/${d.bundleRelPath}/index.md`,
+    })),
+  };
 }
 
 export function searchNexus(
   index: NexusIndex,
   query: string,
-  options: { limit?: number; type?: 'all' | 'concept' | 'document'; category?: string } = {},
+  options: { limit?: number; type?: 'all' | 'concept' | 'document'; tags?: string[] } = {},
 ): SearchResult {
   const limit = Math.max(1, Math.min(options.limit ?? 8, 50));
   const type = options.type ?? 'all';
-  const category = options.category?.trim() || undefined;
+  const tags = options.tags?.length ? options.tags : undefined;
+  assertKnownTags(index, tags ?? []);
   const trimmed = query.trim();
   const queryTokens = tokenizeBilingual(trimmed);
-  const scopedDocs = category
-    ? index.documents.filter((d) => matchesCategoryScope(d.categoryPath, category))
-    : index.documents;
-  const scopedConceptIds = category
+  const scopedDocs = filterDocuments(index.documents, { tags });
+  const scopedConceptIds = tags
     ? new Set(scopedDocs.flatMap((d) => [...d.concepts, ...d.mentionedConcepts]))
     : null;
   const docMap = buildDocLookup(index);
@@ -379,7 +429,7 @@ export function searchNexus(
         summary: d.summary,
         status: d.status,
         review: d.review,
-        categoryPath: d.categoryPath,
+        tags: d.tags,
         concepts: d.concepts,
         score: docScores.get(d.id) ?? 0,
       }))
@@ -388,7 +438,7 @@ export function searchNexus(
       .slice(0, limit);
   }
 
-  return { query: trimmed, ...(category ? { category } : {}), concepts, documents };
+  return { query: trimmed, ...(tags ? { tags } : {}), concepts, documents };
 }
 
 /**
@@ -397,7 +447,7 @@ export function searchNexus(
 export function searchSections(
   index: NexusIndex,
   query: string,
-  options: { limit?: number; category?: string; docId?: string } = {},
+  options: { limit?: number; tags?: string[]; docId?: string } = {},
 ): SectionSearchHit[] {
   const limit = Math.max(1, Math.min(options.limit ?? 8, 30));
   const trimmed = query.trim();
@@ -408,8 +458,9 @@ export function searchSections(
   let docs = index.documents;
   if (options.docId) {
     docs = docs.filter((d) => d.id === options.docId);
-  } else if (options.category?.trim()) {
-    docs = docs.filter((d) => matchesCategoryScope(d.categoryPath, options.category));
+  } else if (options.tags?.length) {
+    assertKnownTags(index, options.tags);
+    docs = filterDocuments(docs, { tags: options.tags });
   }
 
   interface FlatSection {
@@ -478,7 +529,7 @@ export function searchSections(
       hits.push({
         docId: ch.doc.id,
         docTitle: ch.doc.title,
-        categoryPath: ch.doc.categoryPath,
+        tags: ch.doc.tags,
         heading: ch.heading,
         slug: ch.slug,
         level: ch.level,
@@ -588,7 +639,7 @@ export function getConceptSubgraph(
         summary: doc.summary,
         status: doc.status,
         review: doc.review,
-        categoryPath: doc.categoryPath,
+        tags: doc.tags,
         linkTypes: Array.from(linkTypeSet),
       });
     }
@@ -733,7 +784,7 @@ export function getDocumentDetail(
     summary: doc.summary,
     status: doc.status,
     review: doc.review,
-    categoryPath: doc.categoryPath,
+    tags: doc.tags,
     bundleRelPath: doc.bundleRelPath,
     concepts: doc.concepts,
     mentionedConcepts: doc.mentionedConcepts,
@@ -795,10 +846,6 @@ export function listAnnotations(
 }
 
 export function getGraphOverview(index: NexusIndex): GraphOverviewResult {
-  const topCategories = index.tree
-    .filter((n) => n.type === 'category')
-    .map((n) => n.name);
-
   return {
     generatedAt: index.generatedAt,
     counts: {
@@ -807,7 +854,7 @@ export function getGraphOverview(index: NexusIndex): GraphOverviewResult {
       edges: index.graph.edges.length,
       warnings: index.warnings.length,
     },
-    categories: topCategories,
+    tags: listTags(index),
     concepts: index.concepts.map((c) => ({
       concept_id: c.concept_id,
       kind: c.kind ?? 'concept',
@@ -819,7 +866,7 @@ export function getGraphOverview(index: NexusIndex): GraphOverviewResult {
       title: d.title,
       status: d.status,
       review: d.review,
-      categoryPath: d.categoryPath,
+      tags: d.tags,
     })),
     warnings: index.warnings,
   };

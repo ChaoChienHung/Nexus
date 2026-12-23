@@ -2,6 +2,8 @@
 id: doc.linking_and_graph_demo
 title: Knowledge Graph & Linking Demo
 summary: How frontmatter metadata and Ontology relations compile into color-coded Knowledge Graph edges and BM25 Top 3 related documents.
+tags:
+  - guides
 concepts:
   - concept.knowledge_graph
   - concept.fleeting_note

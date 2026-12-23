@@ -10,7 +10,7 @@ function makeDoc(id: string, title: string, body: string, concepts: string[], re
     summary: title,
     status: 'seed',
     review: 'fresh',
-    categoryPath: ['AI'],
+    tags: ['ai'],
     slug: id,
     bundleRelPath: `AI/${id}`,
     frontmatter: { id, title, concepts, related_docs: relatedDocs },

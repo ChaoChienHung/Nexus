@@ -186,7 +186,7 @@ export function AskPanel({
         citedItems: citesToSend.length > 0 ? citesToSend : undefined,
         scope,
         docId: doc.id,
-        category: doc.categoryPath[0],
+        tag: doc.tags[0],
         includeLocalGraph: includeLocalGraphActive,
         provider: config.provider,
         baseUrl:
@@ -244,14 +244,14 @@ export function AskPanel({
           >
             {t.askScopeDoc}
           </button>
-          {doc.categoryPath.length > 0 && (
+          {doc.tags.length > 0 && (
             <button
               type="button"
-              className={`sidebar-filter-btn ${scope === 'category' ? 'active' : ''}`}
-              onClick={() => setScope('category')}
-              title={doc.categoryPath[0]}
+              className={`sidebar-filter-btn ${scope === 'tag' ? 'active' : ''}`}
+              onClick={() => setScope('tag')}
+              title={doc.tags[0]}
             >
-              {t.askScopeCategory}
+              {t.askScopeTag}
             </button>
           )}
           <button

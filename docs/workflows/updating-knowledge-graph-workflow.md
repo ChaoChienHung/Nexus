@@ -10,10 +10,10 @@ Nexus never requires you to hand-edit graph coordinates or edge lists. The Knowl
 ## Step-by-Step Workflow When Adding a New Note
 
 ### 1. Create the Document Bundle
-Create a folder anywhere under `knowledge/wiki/` (any category depth works; use clean Title Case for category folders) containing `index.md`:
+Create a folder under `knowledge/wiki/` containing `index.md`:
 
 ```text
-knowledge/wiki/<Category/...>/<doc-slug>/index.md
+knowledge/wiki/<doc-slug>/index.md
 ```
 
 Fill in the frontmatter with stable IDs:
@@ -23,6 +23,8 @@ Fill in the frontmatter with stable IDs:
 id: doc.rq_kmeans
 title: RQ-KMeans & Semantic IDs
 summary: Residual quantization k-means for building hierarchical discrete item identifiers.
+tags:
+  - machine-learning
 concepts:
   - concept.clustering
   - concept.representation_learning

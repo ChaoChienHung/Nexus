@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "tags": [
+    {
+      "id": "getting-started",
+      "labels": {
+        "en": "Getting started",
+        "zh-Hant": "入門"
+      },
+      "description": "First steps in Nexus"
+    },
+    {
+      "id": "guides",
+      "labels": {
+        "en": "Guides",
+        "zh-Hant": "指南"
+      },
+      "description": "How a feature works, shown with examples"
+    }
+  ]
+}

@@ -4,9 +4,12 @@ To let Coding Agents or LLMs query your Nexus Knowledge Graph without scanning t
 
 ## Recommended Progressive-Disclosure Workflow
 
-1. **Orient / Search first (low token):**
+1. **Orient / Search first (low token):** find notes with these commands, not by browsing `wiki/` folders.
    ```bash
    cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app
+   npm run query -- tags                                             # Domains with note counts
+   npm run query -- list --tag guides --review fresh                 # Filter without a search term
+   npm run query -- search "Ontology" --tag getting-started
    npm run query -- search "Ontology"
    npm run query -- overview
    ```
@@ -23,6 +26,8 @@ To let Coding Agents or LLMs query your Nexus Knowledge Graph without scanning t
    ```bash
    npm run query -- annotations
    ```
+
+`list` returns each note's title, summary, tags and file path, newest first. Its filters (`--tag`, `--concept`, `--review`, `--since YYYY-MM-DD`) combine, and a repeated `--tag` or `--concept` must all match. `total` counts every match; raise `--limit` (default 50) to see the rest. `search` and `sections` also take `--tag`. An unknown tag is an error that lists the valid ones.
 
 All commands automatically resolve `NEXUS_KNOWLEDGE_DIR` from `app/.env.local` (or `--vault <path>`), and support `--public` (exclude drafts) and `--compact` (single-line JSON).
 
@@ -42,14 +47,17 @@ description: Query Ludwig's personal Nexus Knowledge Graph (Ontology concepts, 1
 
 Use the Nexus CLI in `/Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app` to inspect concepts, relations, and notes via progressive disclosure:
 
-1. Search concepts & documents first:
+1. List the domains, then the notes in one (combine `--tag`, `--concept`, `--review fresh`, `--since YYYY-MM-DD`):
+   `cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app && npm run query -- tags --compact`
+   `cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app && npm run query -- list --tag <tag_id> --compact`
+2. Search concepts & documents (add `--tag <tag_id>` to narrow):
    `cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app && npm run query -- search "<query>" --compact`
-2. Expand 1-2 hop concept neighborhood (includes definitions, edges, and Top 3 related doc summaries):
+3. Expand 1-2 hop concept neighborhood (includes definitions, edges, and Top 3 related doc summaries):
    `cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app && npm run query -- subgraph <concept_id> --hops 1 --compact`
-3. Find shortest semantic path between two concepts:
+4. Find shortest semantic path between two concepts:
    `cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app && npm run query -- path <from_id> <to_id> --compact`
-4. Fetch full Markdown only for the specific document(s) needed:
+5. Fetch full Markdown only for the specific document(s) needed:
    `cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app && npm run query -- doc <doc_id> --comments --compact`
-5. Inspect pending reading annotations (`comments.json` + `## 備註`):
+6. Inspect pending reading annotations (`comments.json` + `## 備註`):
    `cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app && npm run query -- annotations --compact`
 ```

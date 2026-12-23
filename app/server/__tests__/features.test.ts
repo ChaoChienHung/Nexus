@@ -66,16 +66,16 @@ describe('Section extraction, deep-links, transclusion & provenance', () => {
 });
 
 describe('Scoped search, section BM25, and offline Ask Vault', () => {
-  it('supports category-scoped searchNexus and heading-level searchSections', () => {
+  it('supports tag-scoped searchNexus and heading-level searchSections', () => {
     const index = buildNexusIndex(sampleKnowledgeDir, { includeDrafts: true });
     expect(index.documents.length).toBeGreaterThan(0);
 
-    const firstCategory = index.documents[0].categoryPath[0];
+    const tag = index.documents[0].tags[0];
     const scoped = searchNexus(index, index.documents[0].title, {
-      category: firstCategory,
+      tags: [tag],
     });
-    expect(scoped.category).toBe(firstCategory);
-    expect(scoped.documents.every((d) => d.categoryPath[0] === firstCategory)).toBe(true);
+    expect(scoped.tags).toEqual([tag]);
+    expect(scoped.documents.every((d) => d.tags.includes(tag))).toBe(true);
 
     const sectionHits = searchSections(index, index.documents[0].title, { limit: 5 });
     expect(sectionHits.length).toBeGreaterThan(0);

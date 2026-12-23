@@ -75,7 +75,8 @@ Surviving candidates are sorted descending by `Score` (tie-broken by `docId`) an
 ## 2. Depth-Agnostic Recursive Indexer
 
 Implemented in `app/server/indexer.ts` (`buildNexusIndex`):
-- Recursively walks `knowledge/wiki/`: any directory containing `index.md` is indexed as a **Document Bundle**; ancestor folders without `index.md` form the **Category Tree**.
+- Recursively walks `knowledge/wiki/`: any directory containing `index.md` is indexed as a **Document Bundle**; the folders above it carry no meaning.
+- Reads the tag list (`data/ontology/tags.json`) and warns about missing, unknown or excess `tags`. The library page and the query CLI share one filter (`app/server/docFilter.ts`).
 - Parses YAML frontmatter via `gray-matter`, reads optional sidecar `comments.json`, computes bidirectional `backlinks`, validates all `concept.*` and `doc.*` links, and builds the Knowledge Graph (`concept` and `document` nodes + 11 Concept relation types + `explains`, `mentions`, `links_to` edges).
 - Supports `includeDrafts: false` (`npm run index -- --public`) to exclude `status: draft` documents from public exports.
 
@@ -100,4 +101,4 @@ Implemented in `app/server/markdown.ts` (`extractNotesSection`, `updateNotesSect
 ## 5. Force-Directed Knowledge Graph Layout
 
 Implemented in `app/src/components/KnowledgeGraph.tsx`:
-- Runs a deterministic 180-iteration force-directed simulation (inverse-square repulsion + explicit minimum-distance collision push + Hooke spring edges + gentle center gravity) directly in React/SVG with pan, zoom, drag, directional arrowheads, and 3 view modes (`Full Nexus`, `Concepts`, `Local`).
+- Runs a deterministic 180-iteration force-directed simulation (inverse-square repulsion + explicit minimum-distance collision push + Hooke spring edges + gentle center gravity) directly in React/SVG with pan, zoom, drag, directional arrowheads, and 2 views (`app/src/components/graphScope.ts`): one note or concept with everything directly linked to it, or the notes of one tag with the concepts they explain. There is no whole-vault view: with hundreds of nodes it could not be read.

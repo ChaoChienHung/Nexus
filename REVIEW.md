@@ -2,6 +2,10 @@
 
 ## Awaiting review
 
+- [ ] Tags, note library and scoped graph
+  - **Delivered:** Notes carry 1–3 domain `tags` from a fixed list (`data/ontology/tags.json`, checked by the Indexer), replacing folder categories everywhere. A library page filters by text, tags and review state; the sidebar lists recently read notes instead of the tree. The graph shows one note or one tag; the whole-vault, concepts-only and grouped views are gone. The query CLI gained `tags`, `list` and `--tag` (replacing `--category`).
+  - **Evidence:** Typecheck, 83 tests, index and build pass. Library, article, both graph views, search and sidebar checked in a browser on a copy of Nexus-Vault, at 1440px and 375px, light Chinese and dark English.
+  - **Review focus:** Whether the tag graph is readable for your largest tags. Folders are not flattened yet.
 - [ ] Logic chain and merged side-panel tabs
   - **Delivered:** Each note can carry one logic chain as a numbered list in `logic_chain` (frontmatter), shown and edited only in the side panel. The panel has four tabs: 註記 / Annotations (comments and notes), 脈絡 / Context (local graph and logic chain), terms, and Ask. The first two split into equal halves that scroll separately.
   - **Evidence:** Typecheck, 79 tests, index and build pass; reading, adding, editing with `*` points, conflicts, both languages and phone width checked in a browser. All 9 Nexus-Vault notes with chains were converted; graph links are unchanged.

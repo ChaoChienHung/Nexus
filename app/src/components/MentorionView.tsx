@@ -15,6 +15,7 @@ import type { IndexedDocument, MentorionCapability } from '../../server/types';
 interface MentorionViewProps {
   mentorion: MentorionCapability;
   documents: IndexedDocument[];
+  tagLabels: Map<string, string>;
   lang: UiLang;
   onOpenDoc: (docId: string) => void;
   onRefreshCapabilities: () => Promise<void>;
@@ -34,6 +35,7 @@ interface MentorionLlmSummary {
 export function MentorionView({
   mentorion,
   documents,
+  tagLabels,
   lang,
   onOpenDoc,
   onRefreshCapabilities,
@@ -548,7 +550,7 @@ export function MentorionView({
                     }}
                   >
                     <div className="mentorion-doc-meta" style={{ margin: 0 }}>
-                      <span>{doc.categoryPath.join(' / ')}</span>
+                      <span>{doc.tags.map((tag) => tagLabels.get(tag) ?? tag).join(' · ')}</span>
                       <span className="meta-sep">·</span>
                       <code>{doc.id}</code>
                       {isScheduled && tracked?.next_review_date && (

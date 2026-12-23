@@ -18,6 +18,7 @@ interface CommandPaletteProps {
   open: boolean;
   lang: UiLang;
   documents: IndexedDocument[];
+  tagLabels: Map<string, string>;
   concepts: OntologyConcept[];
   onClose: () => void;
   onSelectDoc: (docId: string) => void;
@@ -28,6 +29,7 @@ export function CommandPalette({
   open,
   lang,
   documents,
+  tagLabels,
   concepts,
   onClose,
   onSelectDoc,
@@ -36,7 +38,7 @@ export function CommandPalette({
   const t = UI_COPY[lang];
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [categoryScope, setCategoryScope] = useState<string>('all');
+  const [tagScope, setTagScope] = useState<string>('all');
 
   useEffect(() => {
     if (open) {
@@ -45,32 +47,30 @@ export function CommandPalette({
     }
   }, [open]);
 
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    for (const d of documents) {
-      if (d.categoryPath[0]) set.add(d.categoryPath[0]);
-    }
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
-  }, [documents]);
+  const usedTags = useMemo(() => {
+    const used = new Set(documents.flatMap((d) => d.tags));
+    return Array.from(tagLabels.keys()).filter((tag) => used.has(tag));
+  }, [documents, tagLabels]);
 
   const entries = useMemo<SearchEntry[]>(() => {
     const scopedDocs =
-      categoryScope === 'all'
+      tagScope === 'all'
         ? documents
-        : documents.filter((d) => d.categoryPath[0] === categoryScope);
+        : documents.filter((d) => d.tags.includes(tagScope));
     const scopedConceptIds =
-      categoryScope === 'all'
+      tagScope === 'all'
         ? null
         : new Set(scopedDocs.flatMap((d) => [...d.concepts, ...d.mentionedConcepts]));
 
     const list: SearchEntry[] = [];
     for (const d of scopedDocs) {
+      const tags = d.tags.map((tag) => tagLabels.get(tag) ?? tag).join(' · ');
       list.push({
         id: d.id,
         type: 'document',
         title: d.title,
-        subtitle: `${d.categoryPath.join(' / ')} — ${d.summary}`,
-        searchText: `${d.title} ${d.summary} ${d.categoryPath.join(' ')} ${d.body}`.toLowerCase(),
+        subtitle: [tags, d.summary].filter(Boolean).join(' — '),
+        searchText: `${d.title} ${d.summary} ${d.tags.join(' ')} ${tags} ${d.body}`.toLowerCase(),
       });
     }
     for (const c of concepts) {
@@ -84,7 +84,7 @@ export function CommandPalette({
       });
     }
     return list;
-  }, [documents, concepts, lang, categoryScope]);
+  }, [documents, concepts, lang, tagScope, tagLabels]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -136,23 +136,23 @@ export function CommandPalette({
           <span className="kbd">ESC</span>
         </div>
 
-        {categories.length > 1 && (
+        {usedTags.length > 1 && (
           <div className="cmd-scope-bar">
             <button
               type="button"
-              className={`sidebar-filter-btn ${categoryScope === 'all' ? 'active' : ''}`}
-              onClick={() => setCategoryScope('all')}
+              className={`sidebar-filter-btn ${tagScope === 'all' ? 'active' : ''}`}
+              onClick={() => setTagScope('all')}
             >
-              {t.scopeAllCategories}
+              {t.scopeAllTags}
             </button>
-            {categories.map((cat) => (
+            {usedTags.map((tag) => (
               <button
-                key={cat}
+                key={tag}
                 type="button"
-                className={`sidebar-filter-btn ${categoryScope === cat ? 'active' : ''}`}
-                onClick={() => setCategoryScope(cat)}
+                className={`sidebar-filter-btn ${tagScope === tag ? 'active' : ''}`}
+                onClick={() => setTagScope(tag)}
               >
-                {cat}
+                {tagLabels.get(tag)}
               </button>
             ))}
           </div>
