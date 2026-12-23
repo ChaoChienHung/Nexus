@@ -2,13 +2,15 @@
 
 ## Snapshot
 
-- Updated: 2026-12-22. Workspace: `/Users/ludwigchao/Desktop/Ludwig/Projects/Nexus` (`main` branch).
+- Updated: 2026-12-23. Workspace: `/Users/ludwigchao/Desktop/Ludwig/Projects/Nexus` (`main` branch).
 - Stopping point: Documentation restructured to the portable documentation paradigm (`docs/README.md` routing; `docs/architecture/` and `docs/guides/` split into `specs/`, `design/`, `tech/`, `workflows/`, `guide/` with category suffixes). Before that, the Reader & Engine upgrades were delivered and now await review in `REVIEW.md`: concept hover-cards + section deep-linking/transclusion, `raw/` Inbox & provenance, scoped filtering + multi-vault switcher, Ask Vault side-panel, highlight-to-Ask multi-cite queue, and Knowledge Graph weighted streaming edge pruning (`docs/specs/graph-pruning-spec.md`).
 - Verification of the last code change: `cd app && npm run typecheck && npm test && npm run index && npm run build` all exited 0 (8 test files, 38/38 tests passing; Nexus-Vault pruned 41/78 redundant `doc → concept` edges).
 - Recent documentation update: `docs/guide/writing-philosophy-guide.md` now balances independent source-based organization, substantive detail, coherent progression and flexible formats. The corresponding Nexus-Vault guide is `docs/writing-philosophy.md` in the vault repository.
 - 2026-12-14: Added the Fact-Check Before Ingestion guardrail (`docs/agents/guardrails.md`, `AGENTS.md` Always). Not committed.
 - 2026-12-22: Added the Quick Notes popup (`Cmd+.` / `Ctrl+.`; `quick-notes/` in the vault). Typecheck, 65 tests, index and build pass.
 - 2026-12-22: Mentorion is detected by its `/health` service name, checked before every request to it (`app/server/integrations/mentorion.ts`).
+- 2026-12-23: Added logic chains (`app/server/logicChain.ts`, Reader and Logic panel; spec 2b). Typecheck, 87 tests, index and build pass.
+- 2026-12-23: Reader works at phone and tablet width (drawers at 960px and below; `NARROW_QUERY` in `app/src/App.tsx` must match `styles.css`).
 - Working tree: verify with `git status --short`; this handoff may be stale.
 
 ## In-progress work

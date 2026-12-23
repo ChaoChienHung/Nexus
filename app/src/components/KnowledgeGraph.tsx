@@ -63,7 +63,9 @@ export function KnowledgeGraph({
 }: KnowledgeGraphProps) {
   const t = UI_COPY[lang];
   const [mode, setMode] = useState<GraphMode>(modeRequest?.mode ?? 'full');
-  const [legendOpen, setLegendOpen] = useState(true);
+  const [legendOpen, setLegendOpen] = useState(
+    () => !window.matchMedia('(max-width: 720px)').matches,
+  );
   const [showRedundantEdges, setShowRedundantEdges] = useState(false);
   const [hideDrafts, setHideDrafts] = useState(true);
   const [groupByCategory, setGroupByCategory] = useState(true);

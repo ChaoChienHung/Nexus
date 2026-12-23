@@ -69,6 +69,27 @@ updated: 2026-11-21
 
 ---
 
+## 2b. Logic Chains (fenced blocks in `index.md`)
+
+A logic chain is a step-by-step argument written in the note itself; nothing is stored elsewhere. `app/server/logicChain.ts` is the only parser and writer, shared by the Indexer, the API, and the Reader.
+
+````markdown
+```logic-chain
+Fact or constraint
+        ↓ why the next step follows (optional)
+Problem it causes
+        ↓
+Conclusion
+```
+````
+
+- **Steps** are the lines between arrow lines and may span several lines. An **arrow line** starts with `↓`; text after it is the label of that transition. Step text is literal: Markdown, links, and LaTeX inside it are not rendered.
+- **Fences**: `logic-chain` needs at least 2 steps. An unlabeled, `text`, `txt`, or `plaintext` fence also counts when it has at least 3 steps and no box-drawing characters, so older notes work unchanged. The fence must start at the beginning of a line. Inline `→` chains stay prose.
+- **Index**: `documents[].logicChains[]` holds `{ index, section, steps: [{ text, via? }] }`, where `section` is the nearest `##`–`####` heading above the chain. The `nexus-query` `doc` command returns the same field.
+- **Writes**: `PUT /api/docs/:docId/logic-chains` with `{ index, baseSteps, steps }` replaces one fence (relabeling it `logic-chain`); `index: null` plus an optional `section` inserts a new one at the end of that section's own text, or above `## 備註`. Other bytes stay as they are, apart from blank lines at the insertion point. If the chain no longer matches `baseSteps`, or the section is gone, the API answers 409 and writes nothing.
+
+---
+
 ## 3. Sentence-Level Comments (`comments.json`)
 
 Stored alongside `index.md` inside the Document Bundle so the Markdown body stays 100% clean.

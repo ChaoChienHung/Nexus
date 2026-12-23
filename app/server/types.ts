@@ -76,6 +76,21 @@ export interface DocumentSection {
   content: string;
 }
 
+export interface LogicChainStep {
+  text: string;
+  /** Label on the arrow leading to this step. */
+  via?: string;
+}
+
+/** A step-by-step argument written in the note as a fenced `↓` block. */
+export interface LogicChain {
+  /** Position among the note's chains. */
+  index: number;
+  /** Nearest heading above the chain; empty before the first heading. */
+  section: string;
+  steps: LogicChainStep[];
+}
+
 export interface RawFileEntry {
   relPath: string;
   name: string;
@@ -107,6 +122,7 @@ export interface IndexedDocument {
   body: string;
   notesSection: string;
   sections: DocumentSection[];
+  logicChains: LogicChain[];
   rawSources: string[];
   concepts: string[];
   mentionedConcepts: string[];

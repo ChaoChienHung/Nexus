@@ -56,6 +56,7 @@ function makeFixtureIndex(): NexusIndex {
         rawMarkdown: '',
         body: 'World models help solve offline RL challenges in real-time bidding.',
         notesSection: '',
+        logicChains: [],
         sections: [
           {
             heading: 'Core Idea',
@@ -84,6 +85,7 @@ function makeFixtureIndex(): NexusIndex {
         rawMarkdown: '',
         body: 'Conservative value estimation avoids out-of-distribution action errors.',
         notesSection: '',
+        logicChains: [],
         sections: [],
         rawSources: [],
         concepts: ['concept.offline_rl', 'concept.unrelated'],
@@ -105,6 +107,7 @@ function makeFixtureIndex(): NexusIndex {
         rawMarkdown: '',
         body: 'Surveys modern bidding architectures.',
         notesSection: '',
+        logicChains: [],
         sections: [],
         rawSources: [],
         concepts: ['concept.unrelated'],

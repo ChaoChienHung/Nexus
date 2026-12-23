@@ -40,7 +40,7 @@ A useful default is to move from **high-level intuition** toward the details; ad
   3. **Conflict with Prior Method**: Expose how an existing approach contradicts the constraint or semantics.
   4. **Core Invariant**: Narrow down to what is genuinely guaranteed to hold.
   5. **Resulting Method / Conclusion**: Derive the right objective or design directly from that invariant.
-- **Format is flexible**: Inline (`→`) or vertical (`↓`) arrows work equally well—what matters is zero missing logical steps.
+- **Format is flexible**: Inline (`→`) or vertical (`↓`) arrows work equally well—what matters is zero missing logical steps. A vertical chain in a ` ```logic-chain ` fence is also shown as numbered steps in the Reader and listed in its Logic panel ([format](../specs/data-schema-spec.md#2b-logic-chains-fenced-blocks-in-indexmd)).
 - **Canonical Example (Retrieval Objective)**:
 
 ```text

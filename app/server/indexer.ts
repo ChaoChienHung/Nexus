@@ -6,6 +6,7 @@ import {
   extractWikiLinks,
   parseDocumentMarkdown,
 } from './markdown';
+import { extractLogicChains } from './logicChain';
 import { rankRelatedDocumentsForConcepts } from './ranking';
 import { pruneRedundantGraphEdges } from './graphPruning';
 import type {
@@ -135,6 +136,7 @@ export function buildNexusIndex(
         const fallbackUpdated = stat.mtime.toISOString().slice(0, 10);
 
         const sections = extractDocumentSections(parsed.body);
+        const logicChains = extractLogicChains(parsed.body);
         const rawSources = extractRawSourceRefs(parsed.body, fm);
 
         const doc: IndexedDocument = {
@@ -151,6 +153,7 @@ export function buildNexusIndex(
           body: parsed.body,
           notesSection: parsed.notesSection,
           sections,
+          logicChains,
           rawSources,
           concepts: fmConcepts,
           mentionedConcepts,

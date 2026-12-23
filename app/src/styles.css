@@ -107,6 +107,8 @@ a { color: var(--accent); text-decoration: none; }
 }
 
 .nexus-shell.no-right { grid-template-columns: 264px minmax(0, 1fr); }
+.nexus-shell.no-right .right-panel { display: none; }
+.mobile-bar, .drawer-backdrop { display: none; }
 
 /* ---------- Sidebar ---------- */
 .sidebar {
@@ -1011,6 +1013,77 @@ a { color: var(--accent); text-decoration: none; }
 
 .prose pre code { padding: 0; background: transparent; }
 
+/* Logic chain: numbered steps joined by arrows */
+.prose .logic-chain {
+  list-style: none;
+  margin: 0 0 26px;
+  padding: 0;
+  counter-reset: chain-step;
+  font-family: var(--font-sans);
+  font-size: 0.92em;
+  line-height: 1.65;
+}
+
+.prose .logic-chain li {
+  position: relative;
+  margin: 0;
+  padding: 0 0 30px;
+  counter-increment: chain-step;
+}
+
+.prose .logic-chain li:last-child { padding-bottom: 0; }
+
+.prose .logic-chain-step {
+  position: relative;
+  padding: 11px 16px 11px 46px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.prose .logic-chain-step::before {
+  content: counter(chain-step);
+  position: absolute;
+  left: 0;
+  top: 11px;
+  width: 46px;
+  color: var(--accent);
+  font-weight: 600;
+  text-align: center;
+}
+
+.prose .logic-chain li:last-child .logic-chain-step { border-color: var(--accent-border); background: var(--accent-soft); }
+
+.prose .logic-chain li:not(:last-child)::after {
+  content: "↓";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 46px;
+  height: 30px;
+  color: var(--accent);
+  line-height: 30px;
+  text-align: center;
+}
+
+/* The label belongs to the arrow above its step, so it sits in that gap */
+.prose .logic-chain-via {
+  display: block;
+  margin: -28px 0 4px;
+  padding: 1px 0 1px 46px;
+  color: var(--text-secondary);
+  font-size: 0.9em;
+}
+
+.prose .logic-chain-pulse { border-radius: var(--radius-md); animation: chainPulse 1.8s ease-out; }
+
+@keyframes chainPulse {
+  0% { box-shadow: 0 0 0 3px var(--highlight-active-bg); }
+  100% { box-shadow: 0 0 0 3px transparent; }
+}
+
 /* Lark-style scrollable table window */
 .prose .md-table-wrap {
   width: 100%;
@@ -1296,16 +1369,17 @@ a { color: var(--accent); text-decoration: none; }
 
 .right-tabs-wrap { padding: 18px 22px 0; border-bottom: 1px solid var(--border-subtle); }
 
-.right-tabs { display: flex; gap: 22px; }
+.right-tabs { display: flex; gap: 11px; overflow-x: auto; scrollbar-width: none; }
 
 .right-tab {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 0 0 12px;
   border: none;
   border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
   background: transparent;
   color: var(--text-muted);
   font-size: 15px;
@@ -1472,6 +1546,116 @@ a { color: var(--accent); text-decoration: none; }
 }
 
 .notes-textarea::placeholder { color: var(--text-muted); }
+
+/* Logic chains: side panel */
+.logic-chain-panel:not([hidden]) { display: flex; flex-direction: column; }
+
+.logic-chain-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+
+.logic-chain-card-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 0;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.logic-chain-card-title:hover { color: var(--text-primary); }
+.logic-chain-card-title svg { flex-shrink: 0; }
+
+.logic-chain-outline { list-style: none; margin: 0; padding: 0; counter-reset: chain-step; }
+
+.logic-chain-outline li {
+  position: relative;
+  counter-increment: chain-step;
+  padding: 0 0 6px 28px;
+}
+
+.logic-chain-outline li::before {
+  content: counter(chain-step);
+  position: absolute;
+  left: 0;
+  top: 5px;
+  width: 18px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.logic-chain-outline li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 8.5px;
+  top: 29px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--accent-border);
+}
+
+.logic-chain-outline-via { display: block; padding: 2px 8px 0; color: var(--text-muted); font-size: 13px; line-height: 1.5; }
+
+.logic-chain-outline button {
+  width: 100%;
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 14.5px;
+  line-height: 1.55;
+  text-align: left;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.logic-chain-outline li:has(.logic-chain-outline-via)::before { top: 25px; }
+.logic-chain-outline li:has(.logic-chain-outline-via)::after { top: 49px; }
+.logic-chain-outline button:hover { background: var(--bg-hover); }
+
+.logic-chain-new { align-self: flex-start; margin-top: 18px; }
+.panel-empty + .logic-chain-new { margin-top: 0; }
+
+.logic-chain-editor { display: flex; flex-direction: column; gap: 8px; }
+
+.logic-chain-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; color: var(--text-secondary); font-size: 13.5px; }
+
+.logic-chain-field select,
+.logic-chain-edit-via input,
+.logic-chain-edit-row textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.logic-chain-edit-row textarea { resize: vertical; field-sizing: content; min-height: 58px; }
+.logic-chain-edit-via { display: flex; align-items: center; gap: 8px; margin: 0 40px 8px 8px; color: var(--accent); }
+.logic-chain-edit-via input { padding: 5px 8px; font-size: 13.5px; }
+.logic-chain-edit-row { display: flex; align-items: flex-start; gap: 4px; }
+.logic-chain-edit-tools { display: flex; flex-direction: column; }
+.logic-chain-edit-tools .icon-btn { height: 28px; }
+.logic-chain-edit-tools .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.logic-chain-add-step { align-self: flex-start; }
+.logic-chain-error { margin: 0; color: var(--accent); font-size: 14px; line-height: 1.55; }
+.logic-chain-editor-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+.logic-chain-panel :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--accent-border); outline-offset: 1px; }
 
 /* Concept inspector */
 .concept-inspector { display: flex; flex-direction: column; }
@@ -3162,4 +3346,81 @@ a { color: var(--accent); text-decoration: none; }
   border: 1px solid var(--accent-border);
   border-radius: 999px;
   padding: 1px 7px;
+}
+
+/* ---------- Narrow screens: one column, side areas become drawers (keep in step with NARROW_QUERY in App.tsx) ---------- */
+@media (max-width: 960px) {
+  .nexus-shell,
+  .nexus-shell.no-right {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+  }
+
+  .mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg-sidebar);
+  }
+
+  .mobile-bar .brand-title { font-size: 19px; }
+  .mobile-bar .icon-btn { width: 40px; height: 40px; }
+
+  .drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: rgba(0, 0, 0, 0.36);
+  }
+
+  .sidebar,
+  .right-panel,
+  .nexus-shell.no-right .right-panel {
+    display: flex;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: 50;
+    height: auto;
+    transition: transform 0.2s ease, visibility 0.2s;
+  }
+
+  .sidebar { left: 0; width: min(300px, 86vw); }
+  .right-panel { right: 0; width: min(360px, 92vw); }
+
+  .nexus-shell:not(.sidebar-open) .sidebar { transform: translateX(-100%); visibility: hidden; }
+  .nexus-shell.no-right .right-panel { transform: translateX(100%); visibility: hidden; }
+
+  .doc-topbar { padding: 10px 16px; }
+  .doc-container { padding: 24px 20px 96px; }
+  .breadcrumbs .crumb-segment, .breadcrumbs .crumb-sep { display: none; }
+
+  /* Wide formulas scroll on their own instead of widening the page */
+  .prose { overflow-wrap: anywhere; }
+  .prose .md-table-wrap { overflow-wrap: normal; }
+  .prose .math-block { overflow-x: auto; overflow-y: hidden; }
+  .prose :not(.math-block) > .katex { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
+
+  .graph-canvas-wrap svg { touch-action: none; }
+}
+
+@media (max-width: 960px) and (prefers-reduced-motion: reduce) {
+  .sidebar, .right-panel { transition: none; }
+}
+
+@media (max-width: 720px) {
+  .ontology-view { padding: 28px 20px 72px; }
+  .ontology-header { flex-direction: column; align-items: stretch; gap: 18px; }
+  .ontology-title { font-size: 32px; }
+  .ontology-search { width: 100%; }
+  .ontology-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ontology-doc-link { max-width: 100%; text-align: left; }
+  .raw-inbox-view .sidebar-filter-pills { align-self: flex-start; }
+  .raw-file-row { flex-wrap: wrap; }
+  .home-hero-cover { min-height: 100%; padding-inline: 20px; }
+  .home-stats { white-space: nowrap; }
 }

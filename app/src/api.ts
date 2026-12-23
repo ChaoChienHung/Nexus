@@ -1,6 +1,7 @@
 import type { AskRequest, AskResponse } from '../server/ask';
 import type {
   DocReviewStatus,
+  LogicChainStep,
   NexusCapabilities,
   NexusIndex,
   QuickNote,
@@ -135,6 +136,40 @@ export async function saveDocumentMarkdown(
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
     throw new Error(err.error || 'Failed to save markdown');
+  }
+  const data = (await res.json()) as { index: NexusIndex };
+  return data.index;
+}
+
+export interface LogicChainPayload {
+  /** Chain to replace; `null` adds a new one. */
+  index: number | null;
+  baseSteps?: LogicChainStep[];
+  steps: LogicChainStep[];
+  section?: string;
+}
+
+export class LogicChainSaveError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export async function saveLogicChain(
+  docId: string,
+  change: LogicChainPayload,
+): Promise<NexusIndex> {
+  const res = await fetch(`/api/docs/${encodeURIComponent(docId)}/logic-chains`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(change),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: res.statusText }));
+    throw new LogicChainSaveError(res.status, err.error || 'Failed to save the logic chain');
   }
   const data = (await res.json()) as { index: NexusIndex };
   return data.index;

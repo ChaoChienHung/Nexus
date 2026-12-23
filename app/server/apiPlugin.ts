@@ -5,6 +5,11 @@ import type { Plugin } from 'vite';
 import { askNexusVault, listOllamaModels, type AskRequest } from './ask';
 import { resolveVaultOptions, saveCustomVault } from './config';
 import { buildNexusIndex } from './indexer';
+import {
+  applyLogicChainChange,
+  LogicChainError,
+  normalizeLogicChainSteps,
+} from './logicChain';
 import { probeMentorion, resolveLiveMentorionEndpoints } from './integrations/mentorion';
 import { updateDocumentReviewStatus, updateNotesSection } from './markdown';
 import {
@@ -15,7 +20,13 @@ import {
   updateQuickNote,
   type QuickNoteChanges,
 } from './quickNotes';
-import type { CommentsFile, DocReviewStatus, NexusCapabilities, SentenceComment } from './types';
+import type {
+  CommentsFile,
+  DocReviewStatus,
+  LogicChainStep,
+  NexusCapabilities,
+  SentenceComment,
+} from './types';
 
 export interface NexusApiPluginOptions {
   appDir?: string;
@@ -505,6 +516,39 @@ export function nexusApiPlugin(options: NexusApiPluginOptions): Plugin {
             return sendJson(res, 200, { ok: true, index });
           }
 
+          // PUT /api/docs/:docId/logic-chains — replace one chain, or add one when index is null
+          const chainsMatch = pathname.match(/^\/api\/docs\/([^/]+)\/logic-chains$/);
+          if (req.method === 'PUT' && chainsMatch) {
+            const docId = decodeURIComponent(chainsMatch[1]);
+            const payload = JSON.parse(await readBody(req)) as {
+              index?: unknown;
+              baseSteps?: unknown;
+              steps?: unknown;
+              section?: unknown;
+            };
+            const isNew = payload.index === null;
+            if (!isNew && !Number.isInteger(payload.index)) {
+              return sendJson(res, 400, { error: 'index must be an integer or null' });
+            }
+            const steps = normalizeLogicChainSteps(payload.steps);
+            const bundleDir = resolveDocBundleDir(activeKnowledgeDir, docId);
+            if (!bundleDir) return sendJson(res, 404, { error: `Document not found: ${docId}` });
+
+            const mdPath = path.join(bundleDir, 'index.md');
+            const updatedRaw = applyLogicChainChange(fs.readFileSync(mdPath, 'utf-8'), {
+              index: isNew ? null : (payload.index as number),
+              baseSteps: Array.isArray(payload.baseSteps)
+                ? (payload.baseSteps as LogicChainStep[])
+                : undefined,
+              steps,
+              section: typeof payload.section === 'string' ? payload.section : '',
+            });
+            fs.writeFileSync(mdPath, updatedRaw, 'utf-8');
+
+            const index = buildNexusIndex(activeKnowledgeDir, { includeDrafts: true });
+            return sendJson(res, 200, { ok: true, index });
+          }
+
           // PATCH /api/docs/:docId/review
           const reviewMatch = pathname.match(/^\/api\/docs\/([^/]+)\/review$/);
           if (req.method === 'PATCH' && reviewMatch) {
@@ -675,6 +719,9 @@ export function nexusApiPlugin(options: NexusApiPluginOptions): Plugin {
           return sendJson(res, 404, { error: `Unknown API route: ${req.method} ${pathname}` });
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
+          if (err instanceof LogicChainError) {
+            return sendJson(res, err.statusCode, { error: message });
+          }
           if (err instanceof QuickNoteError) {
             const code = err.statusCode === 409 ? 'conflict' : undefined;
             return sendJson(res, err.statusCode, { error: message, code });

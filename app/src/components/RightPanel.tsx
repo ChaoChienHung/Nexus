@@ -18,7 +18,9 @@ import {
   type UiLang,
 } from '../i18n';
 import { AskPanel, type ChatTurn } from './AskPanel';
+import { LogicChainPanel } from './LogicChainPanel';
 import { LocalKnowledgeGraph } from './LocalKnowledgeGraph';
+import type { LogicChainPayload } from '../api';
 import type { AskCitedQuestion } from '../../server/ask';
 import type {
   ConceptRankedDoc,
@@ -29,7 +31,7 @@ import type {
   SentenceComment,
 } from '../../server/types';
 
-export type RightTab = 'comments' | 'notes' | 'concept' | 'ask';
+export type RightTab = 'comments' | 'notes' | 'chains' | 'concept' | 'ask';
 
 interface RightPanelProps {
   doc: IndexedDocument;
@@ -54,6 +56,8 @@ interface RightPanelProps {
   onToggleResolveComment: (comment: SentenceComment) => Promise<void>;
   onDeleteComment: (commentId: string) => Promise<void>;
   onSaveNotes: (notes: string) => Promise<void>;
+  onJumpToLogicChain: (chainIndex: number, stepIndex: number | null) => void;
+  onSaveLogicChain: (change: LogicChainPayload) => Promise<void>;
   onInspectConcept: (conceptId: string | null) => void;
   onSelectDoc: (docId: string, section?: string) => void;
   onOpenLocalGraph: () => void;
@@ -83,6 +87,8 @@ export function RightPanel({
   onToggleResolveComment,
   onDeleteComment,
   onSaveNotes,
+  onJumpToLogicChain,
+  onSaveLogicChain,
   onInspectConcept,
   onSelectDoc,
   onOpenLocalGraph,
@@ -172,6 +178,15 @@ export function RightPanel({
             onClick={() => onChangeTab('notes')}
           >
             {t.notes}
+          </button>
+          <button
+            className={`right-tab ${activeTab === 'chains' ? 'active' : ''}`}
+            onClick={() => onChangeTab('chains')}
+          >
+            {t.logicChainTab}
+            {doc.logicChains.length > 0 && (
+              <span className="badge-count">{doc.logicChains.length}</span>
+            )}
           </button>
           <button
             className={`right-tab ${activeTab === 'concept' ? 'active' : ''}`}
@@ -275,6 +290,17 @@ export function RightPanel({
             )}
           </div>
         )}
+
+        {/* Stays mounted so an unsaved chain survives switching tabs */}
+        <div className="logic-chain-panel" hidden={activeTab !== 'chains'}>
+          <LogicChainPanel
+            key={doc.id}
+            doc={doc}
+            lang={lang}
+            onJump={onJumpToLogicChain}
+            onSave={onSaveLogicChain}
+          />
+        </div>
 
         {activeTab === 'concept' && (
           <>

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Menu, Search } from 'lucide-react';
 import type {
   DocReviewStatus,
   NexusCapabilities,
@@ -14,10 +15,12 @@ import {
   fetchVaults,
   saveDocumentMarkdown,
   saveDocumentNotes,
+  saveLogicChain,
   switchVault,
   updateDocumentReview,
   updateSentenceComment,
   uploadRawFile,
+  type LogicChainPayload,
 } from './api';
 import { Sidebar, type MainView } from './components/Sidebar';
 import { HomeView } from './components/HomeView';
@@ -48,6 +51,10 @@ const DEFAULT_CAPABILITIES: NexusCapabilities = {
   },
 };
 
+/** Below this width the sidebar and right panel are drawers over the article (see styles.css). */
+const NARROW_QUERY = '(max-width: 960px)';
+const isNarrow = () => window.matchMedia(NARROW_QUERY).matches;
+
 export function App() {
   const [index, setIndex] = useState<NexusIndex | null>(null);
   const [capabilities, setCapabilities] = useState<NexusCapabilities>(DEFAULT_CAPABILITIES);
@@ -61,10 +68,17 @@ export function App() {
     section: string;
     seq: number;
   } | null>(null);
+  const [chainJumpRequest, setChainJumpRequest] = useState<{
+    docId: string;
+    chainIndex: number;
+    stepIndex: number | null;
+    seq: number;
+  } | null>(null);
   const [vaults, setVaults] = useState<VaultOption[]>([]);
   const [activeVaultPath, setActiveVaultPath] = useState<string>('');
   const [rightTab, setRightTab] = useState<RightTab>('comments');
-  const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const [rightPanelOpen, setRightPanelOpen] = useState(() => !isNarrow());
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [graphModeRequest, setGraphModeRequest] = useState<{
     mode: GraphMode;
     seq: number;
@@ -93,6 +107,18 @@ export function App() {
     document.documentElement.setAttribute('lang', lang);
     window.localStorage.setItem('nexus-lang', lang);
   }, [lang]);
+
+  const closeDrawers = useCallback(() => {
+    setSidebarOpen(false);
+    if (isNarrow()) setRightPanelOpen(false);
+  }, []);
+
+  // Start with both drawers closed whenever the window becomes narrow
+  useEffect(() => {
+    const media = window.matchMedia(NARROW_QUERY);
+    media.addEventListener('change', closeDrawers);
+    return () => media.removeEventListener('change', closeDrawers);
+  }, [closeDrawers]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -210,10 +236,23 @@ export function App() {
 
   function handleJumpToComment(commentId: string) {
     setActiveCommentId(commentId);
+    closeDrawers();
     setJumpRequest((prev) => ({ commentId, seq: (prev?.seq ?? 0) + 1 }));
   }
 
+  function handleJumpToLogicChain(chainIndex: number, stepIndex: number | null) {
+    if (!activeDoc) return;
+    closeDrawers();
+    setChainJumpRequest((prev) => ({
+      docId: activeDoc.id,
+      chainIndex,
+      stepIndex,
+      seq: (prev?.seq ?? 0) + 1,
+    }));
+  }
+
   function handleSelectDoc(docId: string, section?: string) {
+    closeDrawers();
     setActiveDocId(docId);
     setActiveCommentId(null);
     setJumpRequest(null);
@@ -275,6 +314,13 @@ export function App() {
     const updated = await saveDocumentNotes(activeDoc.id, notes);
     setIndex(updated);
     showToast('Updated ## 備註 in index.md');
+  }
+
+  async function handleSaveLogicChain(change: LogicChainPayload) {
+    if (!activeDoc) return;
+    const updated = await saveLogicChain(activeDoc.id, change);
+    setIndex(updated);
+    showToast(UI_COPY[lang].logicChainSavedToast);
   }
 
   async function handleToggleReview(nextReview: DocReviewStatus) {
@@ -352,10 +398,39 @@ export function App() {
     setPendingAskCites([]);
   }
 
+  const narrowDrawerOpen = sidebarOpen || (activeView === 'reader' && rightPanelOpen);
   const showRightPanel = activeView === 'reader' && !!activeDoc && rightPanelOpen;
 
   return (
-    <div className={`nexus-shell ${showRightPanel ? '' : 'no-right'}`}>
+    <div
+      className={`nexus-shell ${showRightPanel ? '' : 'no-right'} ${sidebarOpen ? 'sidebar-open' : ''}`}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && !e.defaultPrevented && isNarrow()) closeDrawers();
+      }}
+    >
+      <header className="mobile-bar">
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={UI_COPY[lang].openMenu}
+          aria-expanded={sidebarOpen}
+          onClick={() => setSidebarOpen(true)}
+        >
+          <Menu size={20} />
+        </button>
+        <span className="brand-title">Nexus</span>
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label={UI_COPY[lang].search}
+          onClick={() => setSearchOpen(true)}
+        >
+          <Search size={18} />
+        </button>
+      </header>
+      {narrowDrawerOpen && (
+        <div className="drawer-backdrop" aria-hidden="true" onClick={closeDrawers} />
+      )}
       <Sidebar
         tree={index.tree}
         activeView={activeView}
@@ -365,11 +440,23 @@ export function App() {
         pendingRawCount={(index.rawFiles ?? []).filter((f) => f.status === 'pending').length}
         lang={lang}
         mentorion={capabilities.mentorion}
-        onChangeView={setActiveView}
+        onChangeView={(view) => {
+          closeDrawers();
+          setActiveView(view);
+        }}
         onSelectDoc={handleSelectDoc}
-        onOpenSearch={() => setSearchOpen(true)}
-        onOpenQuickNotes={() => setQuickNotesOpen(true)}
-        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenSearch={() => {
+          closeDrawers();
+          setSearchOpen(true);
+        }}
+        onOpenQuickNotes={() => {
+          closeDrawers();
+          setQuickNotesOpen(true);
+        }}
+        onOpenSettings={() => {
+          closeDrawers();
+          setSettingsOpen(true);
+        }}
         onRetryMentorion={() => void refreshCapabilities(true)}
       />
 
@@ -394,6 +481,7 @@ export function App() {
           activeCommentId={activeCommentId}
           jumpRequest={jumpRequest}
           sectionJumpRequest={sectionJumpRequest}
+          chainJumpRequest={chainJumpRequest}
           rightPanelOpen={rightPanelOpen}
           onToggleRightPanel={() => setRightPanelOpen((o) => !o)}
           onSelectDoc={handleSelectDoc}
@@ -469,7 +557,8 @@ export function App() {
         </Suspense>
       )}
 
-      {showRightPanel && activeDoc && (
+      {/* Hidden rather than removed when closed, so unsaved notes and chains survive */}
+      {activeView === 'reader' && activeDoc && (
         <RightPanel
           doc={activeDoc}
           theme={theme}
@@ -493,6 +582,8 @@ export function App() {
           onToggleResolveComment={handleToggleResolveComment}
           onDeleteComment={handleDeleteComment}
           onSaveNotes={handleSaveNotes}
+          onJumpToLogicChain={handleJumpToLogicChain}
+          onSaveLogicChain={handleSaveLogicChain}
           onInspectConcept={handleInspectConcept}
           onSelectDoc={handleSelectDoc}
           onOpenLocalGraph={() => {
