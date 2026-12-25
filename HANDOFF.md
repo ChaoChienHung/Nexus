@@ -12,7 +12,7 @@
 - 2026-12-23: One logic chain per note, a numbered list in `logic_chain` (frontmatter, spec 2b), shown only in the side panel; tabs merged to four. All 9 Nexus-Vault notes with chains are converted.
 - 2026-12-23: Reader works at phone and tablet width (drawers at 960px and below; `NARROW_QUERY` in `app/src/App.tsx` must match `styles.css`).
 - 2026-12-23: Notes are classified by `tags` (spec 3b), not folders: library page, recent notes in the sidebar, graph by note or tag, CLI `tags` / `list` / `--tag`. Not committed. Mentorion now reads the same tags (`tags_field` in the sync schema). Nexus-Vault's `wiki/` is flat.
-- 2026-12-25: Notes, Ask and Quick Notes use the shared Markdown Viewer (`app/src/markdown-viewer/`, copied from Ludwigia's blueprint); see `REVIEW.md`. Committed, not pushed.
+- 2026-12-25: Notes, Ask and Quick Notes use the shared Markdown Viewer (`app/src/markdown-viewer/`, copied from Ludwigia's blueprint); see `REVIEW.md`. Pushed.
 - Working tree: verify with `git status --short`; this handoff may be stale.
 
 ## In-progress work
