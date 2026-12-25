@@ -65,6 +65,9 @@ updated: 2026-11-21
 - Standard GitHub-Flavored Markdown (GFM).
 - External links and citations live directly in the Markdown body (e.g., inline links or a `## 參考資料` / `## References` section) so every `.md` file remains 100% self-contained in plain text.
 - Supports explicit wiki-links (`[[concept.clustering]]` or `[[doc.clustering_foundations]]`) and relative asset links (`./diagram.svg`).
+- **Figures**: `![caption](./diagram.svg)`, `.png` / `.jpg` / `.gif` / `.webp`, and `![caption](./figure.html)` show as figures that open enlarged on click. A code block marked `svg preview` or `html preview` is drawn too; plain `svg` / `html` blocks show source. HTML figures run in an empty sandbox: no scripts and no network. `/api/assets` serves SVG and HTML with a sandboxing CSP.
+- **Tables and URLs**: wide tables scroll on their own. A bare URL alone in a paragraph becomes a link card; inside a sentence it is shortened.
+- Raw HTML in a note shows as text.
 - Reader may also highlight terms matching Ontology `labels` / `aliases` for inline Concept Hover Cards.
 
 ### Notes / Marginalia Section

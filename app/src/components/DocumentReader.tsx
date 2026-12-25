@@ -1,6 +1,4 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { marked } from 'marked';
-import katex from 'katex';
 import {
   Check,
   Edit3,
@@ -18,22 +16,12 @@ import {
   UI_COPY,
   type UiLang,
 } from '../i18n';
+import { renderDocumentMarkdown, slugifyHeadingClient } from '../documentMarkdown';
 import type {
   DocReviewStatus,
   IndexedDocument,
   OntologyConcept,
 } from '../../server/types';
-
-function slugifyHeadingClient(text: string): string {
-  return text
-    .trim()
-    .toLowerCase()
-    .replace(/[`*_~[\]()]/g, '')
-    .replace(/[^\p{L}\p{N}\s-]/gu, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '');
-}
 
 interface DocumentReaderProps {
   doc: IndexedDocument;
@@ -66,14 +54,6 @@ interface DocumentReaderProps {
     quote: string;
     question: string;
   }) => void;
-}
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 function findQuoteRange(
@@ -294,173 +274,16 @@ export function DocumentReader({
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  // Render Markdown with [[concept.*]], [[doc.*#heading]], ![[doc.*#heading]] transclusions, math & raw provenance links
-  const renderedHtml = useMemo(() => {
-    const renderMarkdownBody = (rawBody: string, currentDocId: string, depth: number): string => {
-      const transclusionPlaceholders: string[] = [];
-
-      // 1. Read-only transclusions: ![[doc.id#heading]] or ![[doc.id]]
-      let preprocessed = rawBody.replace(
-        /!\[\[(doc\.[a-z0-9_]+)(?:#([^\]|]+))?(?:\|([^\]]+))?\]\]/g,
-        (_full, targetId: string, sectionRaw?: string, alias?: string) => {
-          const sectionQuery = sectionRaw?.trim();
-          const targetDoc = docsMap.get(targetId);
-          if (!targetDoc) {
-            const idx = transclusionPlaceholders.push(
-              `<div class="transclusion-card missing">${escapeHtml(t.transclusionMissing)}: ${escapeHtml(targetId)}${sectionQuery ? ` § ${escapeHtml(sectionQuery)}` : ''}</div>`,
-            ) - 1;
-            return `\n\n@@TRANSCLUSION_${idx}@@\n\n`;
-          }
-
-          let embedContent = targetDoc.summary || targetDoc.body;
-          let matchedHeading = sectionQuery;
-          if (sectionQuery) {
-            const targetSlug = slugifyHeadingClient(sectionQuery);
-            const matched = targetDoc.sections.find(
-              (s) =>
-                s.heading.toLowerCase() === sectionQuery.toLowerCase() ||
-                s.slug === targetSlug,
-            );
-            if (matched) {
-              embedContent = matched.content;
-              matchedHeading = matched.heading;
-            } else {
-              const idx = transclusionPlaceholders.push(
-                `<div class="transclusion-card missing">${escapeHtml(t.transclusionMissing)}: ${escapeHtml(targetDoc.title)} § ${escapeHtml(sectionQuery)}</div>`,
-              ) - 1;
-              return `\n\n@@TRANSCLUSION_${idx}@@\n\n`;
-            }
-          }
-
-          const innerHtml =
-            depth < 1
-              ? renderMarkdownBody(embedContent, targetDoc.id, depth + 1)
-              : `<p>${escapeHtml(embedContent.slice(0, 240))}</p>`;
-          const displayLabel = alias?.trim()
-            ? alias.trim()
-            : matchedHeading
-              ? `${targetDoc.title} § ${matchedHeading}`
-              : targetDoc.title;
-          const cardHtml = `<div class="transclusion-card">
-            <div class="transclusion-header">
-              <span class="transclusion-badge">${escapeHtml(t.transclusionSource)}</span>
-              <a class="transclusion-link" data-doc-id="${escapeHtml(targetDoc.id)}"${matchedHeading ? ` data-section="${escapeHtml(matchedHeading)}"` : ''}>${escapeHtml(displayLabel)}</a>
-            </div>
-            <div class="transclusion-body">${innerHtml}</div>
-          </div>`;
-          const idx = transclusionPlaceholders.push(cardHtml) - 1;
-          return `\n\n@@TRANSCLUSION_${idx}@@\n\n`;
-        },
-      );
-
-      // 2. Wiki-links: [[concept.*]] and [[doc.*]] / [[doc.*#heading]]
-      preprocessed = preprocessed.replace(
-        /\[\[(concept\.[a-z0-9_]+|doc\.[a-z0-9_]+)(?:#([^\]|]+))?(?:\|([^\]]+))?\]\]/g,
-        (_full, id: string, sectionRaw?: string, alias?: string) => {
-          const section = sectionRaw?.trim();
-          if (id.startsWith('concept.')) {
-            const c = conceptsMap.get(id);
-            const label = alias?.trim() || (c ? getConceptLabel(c, lang) : id);
-            return `<a class="wiki-concept" data-concept-id="${escapeHtml(id)}">${escapeHtml(label)}</a>`;
-          }
-          const targetDoc = docsMap.get(id);
-          const baseLabel = targetDoc ? targetDoc.title : id;
-          const label = alias?.trim() || (section ? `${baseLabel} § ${section}` : baseLabel);
-          return `<a class="wiki-doc" data-doc-id="${escapeHtml(id)}"${section ? ` data-section="${escapeHtml(section)}"` : ''}>${escapeHtml(label)}</a>`;
-        },
-      );
-
-      // Protect code blocks and inline code before rendering LaTeX math
-      const codePlaceholders: string[] = [];
-      const mathPlaceholders: string[] = [];
-
-      let working = preprocessed
-        .replace(/```[\s\S]*?```/g, (m) => {
-          const idx = codePlaceholders.push(m) - 1;
-          return `@@CODE_BLOCK_${idx}@@`;
-        })
-        .replace(/`[^`\n]+`/g, (m) => {
-          const idx = codePlaceholders.push(m) - 1;
-          return `@@CODE_BLOCK_${idx}@@`;
-        });
-
-      // Display math $$...$$
-      working = working.replace(/\$\$([\s\S]+?)\$\$/g, (_full, expr: string) => {
-        const rendered = katex.renderToString(expr.trim(), {
-          displayMode: true,
-          throwOnError: false,
-        });
-        const idx = mathPlaceholders.push(`<div class="math-block">${rendered}</div>`) - 1;
-        return `@@MATH_BLOCK_${idx}@@`;
-      });
-
-      // Inline math $...$
-      working = working.replace(/(?<!\\)\$([^\n$]+?)(?<!\\)\$/g, (_full, expr: string) => {
-        if (!expr.trim() || (/^\d/.test(expr.trim()) && expr.trim().length <= 4)) return _full;
-        const rendered = katex.renderToString(expr.trim(), {
-          displayMode: false,
-          throwOnError: false,
-        });
-        const idx = mathPlaceholders.push(rendered) - 1;
-        return `@@MATH_BLOCK_${idx}@@`;
-      });
-
-      // Restore code before marked.parse so Markdown code rendering works normally
-      working = working.replace(/@@CODE_BLOCK_(\d+)@@/g, (_m, i) => codePlaceholders[Number(i)] ?? '');
-
-      let html = marked.parse(working, { async: false, gfm: true }) as string;
-
-      // Restore KaTeX HTML and transclusion cards after marked.parse
-      html = html.replace(/@@MATH_BLOCK_(\d+)@@/g, (_m, i) => mathPlaceholders[Number(i)] ?? '');
-      html = html.replace(
-        /(?:<p>)?@@TRANSCLUSION_(\d+)@@(?:<\/p>)?/g,
-        (_m, i) => transclusionPlaceholders[Number(i)] ?? '',
-      );
-
-      // Annotate headings (h2-h4) with deterministic section slugs for deep-linking
-      html = html.replace(/<(h[2-4])>([\s\S]*?)<\/\1>/g, (_m, tag: string, inner: string) => {
-        const plainText = inner.replace(/<[^>]+>/g, '').trim();
-        const slug = slugifyHeadingClient(plainText);
-        return `<${tag} data-section-slug="${escapeHtml(slug)}" data-section-title="${escapeHtml(plainText)}">${inner}</${tag}>`;
-      });
-
-      // Wrap GFM tables in a horizontally scrollable container
-      html = html.replace(
-        /<table(\s[^>]*)?>([\s\S]*?)<\/table>/g,
-        '<div class="md-table-wrap"><table$1>$2</table></div>',
-      );
-
-      // Rewrite relative bundle asset paths (./foo.png -> /api/assets/:docId/foo.png)
-      html = html.replace(
-        /(src|href)="\.\/([^"]+)"/g,
-        `$1="/api/assets/${encodeURIComponent(currentDocId)}/$2"`,
-      );
-
-      // Rewrite raw/ provenance links (raw/paper.pdf#page=12 -> /api/raw/paper.pdf#page=12)
-      html = html.replace(
-        /<a href="raw\/([^"]+)"/g,
-        (_m, relWithHash: string) => {
-          const [relPath, hash] = relWithHash.split('#');
-          const encodedPath = relPath
-            .split('/')
-            .map((seg) => encodeURIComponent(decodeURIComponent(seg)))
-            .join('/');
-          const href = `/api/raw/${encodedPath}${hash ? `#${hash}` : ''}`;
-          return `<a class="raw-provenance-link" href="${href}" target="_blank" rel="noopener noreferrer"`;
-        },
-      );
-
-      // Open external http(s) links in a new tab
-      html = html.replace(
-        /<a href="(https?:\/\/[^"]+)"/g,
-        '<a href="$1" target="_blank" rel="noopener noreferrer"',
-      );
-
-      return html;
-    };
-
-    return renderMarkdownBody(doc.body, doc.id, 0);
-  }, [doc.body, doc.id, lang, conceptsMap, docsMap, t.transclusionMissing, t.transclusionSource]);
+  const renderedHtml = useMemo(
+    () =>
+      renderDocumentMarkdown(doc.body, doc.id, {
+        lang,
+        conceptsMap,
+        docsMap,
+        labels: { transclusionMissing: t.transclusionMissing, transclusionSource: t.transclusionSource },
+      }),
+    [doc.body, doc.id, lang, conceptsMap, docsMap, t.transclusionMissing, t.transclusionSource],
+  );
 
   // Render HTML and apply cross-node DOM highlights for sentence comments
   useEffect(() => {

@@ -694,6 +694,11 @@ export function nexusApiPlugin(options: NexusApiPluginOptions): Plugin {
             }
             res.statusCode = 200;
             res.setHeader('Content-Type', getMimeType(assetPath));
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            // Opened directly in a tab, these could run scripts as Nexus; `sandbox` stops that.
+            if (/\.(?:svg|html?)$/i.test(assetPath)) {
+              res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
+            }
             fs.createReadStream(assetPath).pipe(res);
             return;
           }

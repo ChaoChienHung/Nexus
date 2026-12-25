@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { marked } from 'marked';
 import { Network, Quote, RefreshCw, Send, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react';
 import { askVault, fetchOllamaModels } from '../api';
 import { UI_COPY, type UiLang } from '../i18n';
+import { renderAnswerMarkdown } from '../documentMarkdown';
 import { extractLocalSubgraph } from '../../server/localGraph';
 import {
   formatUserAskMessage,
@@ -465,7 +465,7 @@ export function AskPanel({
                   <div
                     className="ask-answer-md"
                     dangerouslySetInnerHTML={{
-                      __html: marked.parse(msg.content, { async: false, gfm: true }) as string,
+                      __html: renderAnswerMarkdown(msg.content),
                     }}
                   />
                   {msg.citations && msg.citations.length > 0 && (

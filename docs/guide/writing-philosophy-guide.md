@@ -40,8 +40,8 @@ A useful default is to move from **high-level intuition** toward the details; ad
   3. **Conflict with Prior Method**: Expose how an existing approach contradicts the constraint or semantics.
   4. **Core Invariant**: Narrow down to what is genuinely guaranteed to hold.
   5. **Resulting Method / Conclusion**: Derive the right objective or design directly from that invariant.
-- **Format is flexible**: Inline (`→`) or vertical (`↓`) arrows work equally well—what matters is zero missing logical steps. Put the note's own reasoning chain in `logic_chain` in the frontmatter, not in the article; the Reader shows it in the side panel ([format](../specs/data-schema-spec.md#2b-logic-chain-logic_chain-in-the-frontmatter)).
-- **Canonical Example (Retrieval Objective)**:
+- **Arrows are for explaining to the user, not for the article**: In a conversation, `->` is a good way to show the chain. In a note, write the steps as connected sentences, or draw them as an SVG figure when there are many steps or branches; if the prose is already clear, the chain does not need to be shown. What matters is zero missing logical steps. Put the note's own reasoning chain in `logic_chain` in the frontmatter, not in the article; the Reader shows it in the side panel ([format](../specs/data-schema-spec.md#2b-logic-chain-logic_chain-in-the-frontmatter)).
+- **Canonical Example (Retrieval Objective)**, as it would be explained in a conversation:
 
 ```text
 召回沒有真實負樣本（只有未觀察）

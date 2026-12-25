@@ -9,7 +9,7 @@ This document records the core tech stack, algorithms, and technical mechanisms 
 ### Tech Stack
 - **Runtime & Language**: Node.js (v22+) + TypeScript (strict mode)
 - **Frontend**: React 19 + Vite 6 + `lucide-react` icons + custom Editorial Minimal CSS (`app/src/styles.css`, Light warm cream/brown & low-glare Charcoal Dark)
-- **Markdown & Frontmatter**: `marked` (GFM rendering) + `gray-matter` (YAML frontmatter parsing)
+- **Markdown & Frontmatter**: `app/src/markdown-viewer/` (rendering, copied unchanged from Ludwigia's `blueprints/markdown-viewer/`; fix it there first, then copy it here) through `app/src/documentMarkdown.ts` (wiki links, math, asset URLs) + `gray-matter` (YAML frontmatter parsing)
 - **Local Read/Write API**: Custom Vite server middleware plugin (`app/server/apiPlugin.ts`) — zero separate backend daemon required during local development
 - **Testing & CLI**: `vitest` (unit & round-trip regression tests) + `tsx` (CLI indexer)
 - **i18n**: Lightweight typed dictionary (`app/src/i18n.ts`) supporting `zh-Hant` and `en` for UI, Ontology concepts, and Knowledge Graph relations
@@ -86,7 +86,7 @@ Implemented in `app/server/indexer.ts` (`buildNexusIndex`):
 
 Implemented in `app/src/components/DocumentReader.tsx` (`applyCommentHighlights`, `findQuoteRange`):
 - Comments are stored in `comments.json` with `{ quote, prefix, suffix }` so `index.md` remains 100% clean plain Markdown.
-- After `marked` renders HTML, a `TreeWalker(container, NodeFilter.SHOW_TEXT)` flattens all text nodes into an offset map, locates `quote` (disambiguating repeated occurrences with `prefix` / `suffix`), and wraps the exact overlapping text-node slices in `<mark class="comment-highlight">` in reverse DOM order.
+- After the Viewer renders HTML, a `TreeWalker(container, NodeFilter.SHOW_TEXT)` flattens all text nodes into an offset map, locates `quote` (disambiguating repeated occurrences with `prefix` / `suffix`), and wraps the exact overlapping text-node slices in `<mark class="comment-highlight">` in reverse DOM order.
 - This allows highlights and two-way scroll-to-sentence jumps to work reliably even when a cited sentence spans `<strong>`, `<em>`, `<code>`, or `<a>` inline tags.
 
 ---

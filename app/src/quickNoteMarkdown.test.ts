@@ -25,7 +25,7 @@ describe('renderQuickNote', () => {
   });
 
   it('keeps tables scrollable and shows task lists', () => {
-    expect(render('| a |\n| - |\n| b |')).toContain('<div class="md-table-wrap"><table>');
+    expect(render('| a |\n| - |\n| b |')).toMatch(/<div class="mdv-table"[^>]*><table>/);
     expect(render('- [x] done')).toContain('type="checkbox"');
   });
 });

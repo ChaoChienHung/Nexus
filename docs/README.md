@@ -14,6 +14,7 @@ This page maps `docs/` by purpose and routes each feature to its starting docume
 | Feature / scope | Main folders | Start reading |
 | --- | --- | --- |
 | Data schema (Document Bundles, frontmatter, `comments.json`, Ontology, generated graph) | `knowledge/`, `app/server/` | [specs/data-schema-spec.md](specs/data-schema-spec.md) |
+| Markdown Viewer (tables, figures, enlarged view, URLs) | `app/src/markdown-viewer/`, `app/src/documentMarkdown.ts` | [specs/data-schema-spec.md](specs/data-schema-spec.md) (Body & Linking), [tech/ranking-and-indexing.md](tech/ranking-and-indexing.md) |
 | Quick Notes popup | `app/server/quickNotes.ts`, `app/src/components/QuickNotes.tsx` | [specs/data-schema-spec.md](specs/data-schema-spec.md) (3c) |
 | Logic chain | `app/server/logicChain.ts`, `app/src/components/LogicChainPanel.tsx` | [specs/data-schema-spec.md](specs/data-schema-spec.md) (2b) |
 | Note authoring & writing | `knowledge/wiki/` (or the private vault) | [workflows/create-note-workflow.md](workflows/create-note-workflow.md), [guide/writing-philosophy-guide.md](guide/writing-philosophy-guide.md) |

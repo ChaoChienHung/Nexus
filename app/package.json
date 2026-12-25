@@ -17,7 +17,6 @@
     "gray-matter": "^4.0.3",
     "katex": "^0.19.1",
     "lucide-react": "^0.468.0",
-    "marked": "^15.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

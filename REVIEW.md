@@ -2,6 +2,10 @@
 
 ## Awaiting review
 
+- [ ] Shared Markdown Viewer
+  - **Delivered:** Notes, Ask answers and Quick Notes use the shared Viewer. Images, SVG and HTML figures open enlarged with zoom and drag; wide tables and formulas scroll on their own; code has colors, line numbers and a copy button; bare URLs are shortened or shown as cards. Raw HTML now shows as text. The unused `marked` package was removed. The writing guide now says `->` chains are for explaining to the user, not for the article.
+  - **Evidence:** Typecheck, tests, index and build pass. All 122 notes in a copy of Nexus-Vault compared with the old renderer; no text was lost and the existing comment is still found. Checked in a browser: tables, an SVG note, enlarged view, a term link, light and dark, and phone width.
+  - **Review focus:** Not tried on a real phone. No HTML figure exists in the vault yet; that was tested only on a demo page.
 - [ ] Tags, note library and scoped graph
   - **Delivered:** Notes carry 1–3 domain `tags` from a fixed list (`data/ontology/tags.json`, checked by the Indexer), replacing folder categories everywhere. A library page filters by text, tags and review state; the sidebar lists recently read notes instead of the tree. The graph shows one note or one tag; the whole-vault, concepts-only and grouped views are gone. The query CLI gained `tags`, `list` and `--tag` (replacing `--category`).
   - **Evidence:** Typecheck, 83 tests, index and build pass. Library, article, both graph views, search and sidebar checked in a browser on a copy of Nexus-Vault, at 1440px and 375px, light Chinese and dark English.
