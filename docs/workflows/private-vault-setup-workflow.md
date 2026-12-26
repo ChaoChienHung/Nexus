@@ -21,6 +21,7 @@ Your private vault repository (`Nexus-Vault`) mirrors the exact layout of `Nexus
 Nexus-Vault/
 ├── README.md
 ├── AGENTS.md                  # Vault-specific AI compilation & review workflow rules
+├── HANDOFF.md                 # The real handoff, for the vault and the program (start from Nexus/HANDOFF.md)
 ├── .gitignore
 ├── raw/                       # Optional: unorganized raw materials (PDFs, transcripts, clippings)
 ├── wiki/                      # Compiled SSOT: Document Bundles indexed by Nexus
