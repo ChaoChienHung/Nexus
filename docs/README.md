@@ -17,7 +17,7 @@ This page maps `docs/` by purpose and routes each feature to its starting docume
 | Markdown Viewer (tables, figures, enlarged view, URLs) | `app/src/markdown-viewer/`, `app/src/documentMarkdown.ts` | [specs/data-schema-spec.md](specs/data-schema-spec.md) (Body & Linking), [tech/ranking-and-indexing.md](tech/ranking-and-indexing.md) |
 | Quick Notes popup | `app/server/quickNotes.ts`, `app/src/components/QuickNotes.tsx` | [specs/data-schema-spec.md](specs/data-schema-spec.md) (3c) |
 | Logic chain | `app/server/logicChain.ts`, `app/src/components/LogicChainPanel.tsx` | [specs/data-schema-spec.md](specs/data-schema-spec.md) (2b) |
-| Note authoring & writing | `knowledge/wiki/` (or the private vault) | [workflows/create-note-workflow.md](workflows/create-note-workflow.md), [guide/writing-philosophy-guide.md](guide/writing-philosophy-guide.md) |
+| Note authoring & writing | `knowledge/wiki/` (or the private vault) | [workflows/create-note-workflow.md](workflows/create-note-workflow.md); when a private vault is mounted, also its own `docs/README.md` and writing guide |
 | Indexer, ranking & BM25 retrieval | `app/server/` | [tech/ranking-and-indexing.md](tech/ranking-and-indexing.md), [workflows/updating-index-workflow.md](workflows/updating-index-workflow.md) |
 | Knowledge Graph & edge pruning | `app/server/`, `app/src/components/` | [specs/graph-pruning-spec.md](specs/graph-pruning-spec.md), [workflows/updating-knowledge-graph-workflow.md](workflows/updating-knowledge-graph-workflow.md) |
 | Public engine + private vault | `app/`, `knowledge/`, sibling `Nexus-Vault/` | [workflows/private-vault-setup-workflow.md](workflows/private-vault-setup-workflow.md) |

@@ -72,6 +72,13 @@ Write standard GitHub-Flavored Markdown (GFM).
 
 ---
 
+### Writing the body
+- Lead with what the note is about and why it matters, then go into details; keep each paragraph to one idea.
+- Explain the source in your own words, keep the details a reader needs, and link the source.
+- How you like your own notes written is personal: keep that in a guide in your private vault (e.g. `docs/guide/`), and follow it when one is mounted.
+
+---
+
 ## 3. Add New Concepts (If Needed)
 
 - If your note introduces a concept not yet in `knowledge/data/ontology/concepts.json`, see [updating-knowledge-graph-workflow.md](./updating-knowledge-graph-workflow.md).

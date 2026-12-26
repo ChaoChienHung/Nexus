@@ -33,7 +33,7 @@ Confirmed product and architecture decisions live in `docs/design/design-decisio
 ## Discussion
 
 - Define concrete conventions for `outputs/` (e.g., cross-note syntheses, health-check reports, and optional batch-processing logs when AI resolves `comments.json` / `## 備註` annotations), evaluate Reader UI support for hiding/showing `resolved: true` comments, and support scheduled/batch agent workflows (e.g., via `/schedule` or CLI) for periodic vault health checks (orphan notes, missing concept links) and synthesis digests.
-- Apply the **Abstract → Analogy → Minor Details** writing mindset (`docs/guide/writing-philosophy-guide.md`) as a default template/checklist when drafting or refining notes (short paragraphs, rough analogy first, calibrate nuances just-in-time), with optional per-category note templates.
+- Apply the **Abstract → Analogy → Minor Details** writing mindset as a default template/checklist when drafting or refining notes (short paragraphs, rough analogy first, calibrate nuances just-in-time), with optional per-category note templates.
 - Static read-only build export for publishing Nexus snapshots to GitHub Pages.
 - Concept hover-cards inside the Reader (using Ontology `contexts` to show "what it is + what it does" inline). *(Implemented; awaiting review in `REVIEW.md`.)*
 - **Section-level (Heading-based) deep-linking & read-only transclusion:** Support `[[doc.id#heading]]` (scroll-and-highlight jump to a specific section) and `![[doc.id#heading]]` (live read-only embed of tables, formulas, or key takeaways with single-source updates) while keeping `.md` 100% standard plain text; also enables Mentorion quizzes/reviews to link back to exact note sections. *(Implemented; awaiting review in `REVIEW.md`.)*
