@@ -23,13 +23,13 @@ cd app && npm run build       # Production client/server build
 
 ### Always
 
-- **Enter through the indexes first (unconditional)**: before any non-trivial task, do both steps in Documentation & Skills (`docs/README.md` routes, `skills/` triggers) and read `README.md` (Terminology, Repository Map, Documentation ownership). When resuming work, read `HANDOFF.md` and check `git status --short`. Inspect `app/package.json` before adding libraries.
+- **Enter through the indexes first (unconditional)**: before any non-trivial task, do both steps in Documentation & Skills (`docs/README.md` routes, `skills/` triggers) and read `README.md` (Terminology, Repository Map, Documentation ownership). When resuming work, read `HANDOFF.md` (the Vault's when one is mounted) and check `git status --short`. Inspect `app/package.json` before adding libraries.
 - Read the matching subsystem contract (routed from `docs/README.md`) before editing schemas, indexers, UI, or composable integrations; reuse existing components, clients, and design tokens.
 - Keep documentation coherent as a whole, follow plain portable Markdown rules (blank line when exiting nested bullets to top-level), and verify both desktop and mobile viewports for UI changes.
 - Before writing new user-supplied information into any vault, fact-check it per [Agent Guardrails (Fact-Check Before Ingestion)](docs/agents/guardrails.md#fact-check-before-ingestion): check it against your own knowledge, search the web for anything doubtful, and write only verified or corrected content, reporting each correction.
 - Review your diff, relevant checks, generated files, and user-visible behavior before concluding; report what was verified and what was not.
 - **Working with the user**: act as an equal collaborator; when you disagree or see a risk, say so and give your reasons. Label guesses as guesses, and ask when the purpose is unclear. When explaining why, go step by step from the facts to the conclusion without skipping steps.
-- Update `HANDOFF.md` when in-progress state changes or when no work remains (`<= 2,000` tokens, hard limit `6 KiB UTF-8`) without copying backlog from `TODO.md`.
+- Update `HANDOFF.md` (the Vault's when one is mounted; this repo's then stays a blank template) when in-progress state changes or when no work remains (`<= 2,000` tokens, hard limit `6 KiB UTF-8`) without copying backlog from `TODO.md`.
 - **Personal content goes to the Vault**: when a private Vault is mounted (`NEXUS_KNOWLEDGE_DIR` in `app/.env.local`), read its `AGENTS.md` and `docs/` first, and write anything personal there: the user's own preferences, writing guides, drafts, notes, and learning progress. Write to this repo only what anyone who clones it can use. With no Vault, use the Git-ignored `docs/local/`. When unsure, treat it as personal.
 
 ### Ask first

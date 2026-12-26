@@ -102,7 +102,7 @@ Nexus/
 │   └── README.md              # docs/ classification, placement rules, and feature navigation
 │
 ├── AGENTS.md                  # Root agent instructions and repo-wide invariants
-├── HANDOFF.md                 # Latest stopping point for agent handoff
+├── HANDOFF.md                 # Blank handoff template
 ├── TODO.md                    # Unfinished and long-term tasks
 ├── REVIEW.md                  # Completed work awaiting human review
 └── README.md                  # Project entry point and everyday workflow
@@ -159,7 +159,7 @@ This is the only full map of which file owns what; other files link here in one 
   - `docs/tech/`: Tech stack and current implementation (ranking, indexing, anchoring).
 
 - **Work tracking**
-  - `HANDOFF.md`: Latest stopping point.
+  - `HANDOFF.md`: Blank handoff template; with a private vault mounted, the real one lives in the vault.
   - `TODO.md`: Unfinished and long-term tasks.
   - `REVIEW.md`: Completed work awaiting human review.
 
