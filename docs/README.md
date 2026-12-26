@@ -40,6 +40,7 @@ This page maps `docs/` by purpose and routes each feature to its starting docume
 | `design/` | Why it was designed this way: principles, trade-offs, decisions, evolution | Explains; not binding | composable suite, confirmed decisions |
 | `tech/` | Which technologies are used and how they are implemented now | Descriptive | tech stack, ranking, indexing & anchoring |
 | `agents/` | Portable agent guardrails, Evals, workflows, failure log | Per file | the one exception folder; see below |
+| `local/` | Private or machine-only notes and drafts | Not binding; ignored by Git, and committed docs never link here | — |
 
 Placement rules:
 

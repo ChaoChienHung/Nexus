@@ -16,3 +16,6 @@ dist/
 
 # Quick notes written while the public demo vault is active stay local
 knowledge/quick-notes/
+
+# Private or machine-only notes
+/docs/local/
