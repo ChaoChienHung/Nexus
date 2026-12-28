@@ -2,6 +2,11 @@
 
 ## Awaiting review
 
+- [ ] Contents list, pictures side by side, clearer headings
+  - **Delivered:** The Reader has a contents list that opens from the right edge of the article. Pictures on neighbouring lines share a row, file names with spaces work, quotes separated by blank lines are joined, and heading levels differ more in size. New notes keep their pictures in `img/`.
+  - **Evidence:** Typecheck, tests and build pass. Checked in a browser on a copy of Nexus-Vault: light and dark at 1440px, and light at 375px.
+  - **Review focus:** Heading sizes and the position of the contents handle beside the side panel.
+
 - [ ] Shared Markdown Viewer
   - **Delivered:** Notes, Ask answers and Quick Notes use the shared Viewer. Images, SVG and HTML figures open enlarged with zoom and drag; wide tables and formulas scroll on their own; code has colors, line numbers and a copy button; bare URLs are shortened or shown as cards. Raw HTML now shows as text. The unused `marked` package was removed. The writing guide now says `->` chains are for explaining to the user, not for the article.
   - **Evidence:** Typecheck, tests, index and build pass. All 122 notes in a copy of Nexus-Vault compared with the old renderer; no text was lost and the existing comment is still found. Checked in a browser: tables, an SVG note, enlarged view, a term link, light and dark, and phone width.

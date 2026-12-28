@@ -1,6 +1,7 @@
 import katex from 'katex';
 import { getConceptLabel, type UiLang } from './i18n';
 import { esc, katexMath, renderMarkdown, type RenderOptions, type WikiLink } from './markdown-viewer/render.ts';
+import { VIEWER_LABELS } from './viewerLabels';
 import type { IndexedDocument, OntologyConcept } from '../server/types';
 
 export const renderMath = katexMath(katex);
@@ -77,6 +78,8 @@ export function renderDocumentMarkdown(body: string, docId: string, context: Doc
 
   const options: RenderOptions = {
     renderMath,
+    labels: VIEWER_LABELS,
+    joinQuotes: true,
     keepEscapedPipesInTableMath: true,
     linkAttributes: fileLinkAttributes,
     resolveUrl: (url, kind) => {
@@ -109,4 +112,4 @@ export function renderDocumentMarkdown(body: string, docId: string, context: Doc
 
 /** AI answers: no note links, and pictures from other sites wait for a click. */
 export const renderAnswerMarkdown = (source: string): string =>
-  renderMarkdown(source, { renderMath, allowRemoteImages: false });
+  renderMarkdown(source, { renderMath, labels: VIEWER_LABELS, allowRemoteImages: false });

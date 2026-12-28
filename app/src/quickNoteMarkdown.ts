@@ -1,5 +1,6 @@
 import { fileLinkAttributes, rawUrl, renderMath } from './documentMarkdown';
 import { renderMarkdown } from './markdown-viewer/render.ts';
+import { VIEWER_LABELS } from './viewerLabels';
 
 export interface QuickNoteLinkLabels {
   /** Display name for a `concept.*` or `doc.*` id, or undefined when it is unknown. */
@@ -10,6 +11,8 @@ export interface QuickNoteLinkLabels {
 export function renderQuickNote(source: string, { labelFor }: QuickNoteLinkLabels): string {
   return renderMarkdown(source, {
     renderMath,
+    labels: VIEWER_LABELS,
+    joinQuotes: true,
     linkAttributes: fileLinkAttributes,
     resolveUrl: rawUrl,
     resolveWikiLink: ({ target, section, alias, raw }) => {

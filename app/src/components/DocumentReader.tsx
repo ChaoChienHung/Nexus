@@ -16,6 +16,7 @@ import {
   UI_COPY,
   type UiLang,
 } from '../i18n';
+import { attachOutline } from '../markdown-viewer/outline.ts';
 import { renderDocumentMarkdown, slugifyHeadingClient } from '../documentMarkdown';
 import type {
   DocReviewStatus,
@@ -292,6 +293,12 @@ export function DocumentReader({
     el.innerHTML = renderedHtml;
     applyCommentHighlights(el, doc.comments, activeCommentId);
   }, [renderedHtml, doc.comments, activeCommentId, isEditing]);
+
+  // Headings list at the right edge of the article
+  useEffect(() => {
+    if (isEditing || !proseRef.current) return;
+    return attachOutline(proseRef.current, { label: t.outline });
+  }, [renderedHtml, isEditing, t.outline]);
 
   // Scroll smoothly to the cited sentence when a comment is clicked in the right panel
   useEffect(() => {

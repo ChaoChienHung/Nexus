@@ -12,7 +12,7 @@ Create a new folder under `knowledge/wiki/` and place an `index.md` inside it:
 knowledge/wiki/<doc-slug>/
 ├── index.md          # Required: frontmatter, body, and optional ## 備註
 ├── comments.json     # Optional: created automatically when you add sentence comments in the Reader
-└── diagram.svg       # Optional: local images or attachments referenced as ./diagram.svg
+└── img/              # Optional: this note's pictures, referenced as img/diagram.svg
 ```
 
 - Any folder containing `index.md` is treated as a **Document Bundle**.
@@ -48,7 +48,7 @@ Write standard GitHub-Flavored Markdown (GFM).
 
 - Link to canonical terminology inline using `[[concept.clustering]]`.
 - Link to another note using `[[doc.clustering_foundations]]`.
-- Embed local bundle assets with relative paths like `![Diagram](./diagram.svg)`.
+- Embed this note's pictures with `![Diagram](img/diagram.svg)`. Put two on neighbouring lines to show them side by side.
 
 ## 備註
 
