@@ -3,7 +3,7 @@
 ## Awaiting review
 
 - [ ] Contents list, pictures side by side, clearer headings
-  - **Delivered:** The Reader has a contents list that opens from the right edge of the article. Pictures on neighbouring lines share a row, file names with spaces work, quotes separated by blank lines are joined, and heading levels differ more in size. New notes keep their pictures in `img/`.
+  - **Delivered:** The Reader has a contents list that opens as a full-height sidebar from the right edge of the article. Pictures on neighbouring lines share a row, file names with spaces work, quotes separated by blank lines are joined, and heading levels differ more in size. New notes keep their pictures in `img/`.
   - **Evidence:** Typecheck, tests and build pass. Checked in a browser on a copy of Nexus-Vault: light and dark at 1440px, and light at 375px.
   - **Review focus:** Heading sizes and the position of the contents handle beside the side panel.
 
