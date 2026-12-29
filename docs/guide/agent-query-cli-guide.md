@@ -6,7 +6,7 @@ To let Coding Agents or LLMs query your Nexus Knowledge Graph without scanning t
 
 1. **Orient / Search first (low token):** find notes with these commands, not by browsing `wiki/` folders.
    ```bash
-   cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app
+   cd <NEXUS_DIR>/app
    npm run query -- tags                                             # Domains with note counts
    npm run query -- list --tag guides --review fresh                 # Filter without a search term
    npm run query -- search "Ontology" --tag getting-started
@@ -35,29 +35,29 @@ All commands automatically resolve `NEXUS_KNOWLEDGE_DIR` from `app/.env.local` (
 
 ## Global Skill Template (`SKILL.md`)
 
-Save the following as `~/.gemini/config/skills/nexus-query/SKILL.md` (Antigravity's global skills folder) so any agent in any workspace can query your personal `Nexus-Vault` on demand with near-zero idle context overhead:
+Replace `<NEXUS_DIR>` with the absolute path of your Nexus clone, then save the following in your agent's global skills folder (for Antigravity, `~/.gemini/config/skills/nexus-query/SKILL.md`) so any agent in any workspace can query your personal `Nexus-Vault` on demand with near-zero idle context overhead:
 
 ```markdown
 ---
 name: nexus-query
-description: Query Ludwig's personal Nexus Knowledge Graph (Ontology concepts, 1-2 hop subgraphs, semantic paths, and evergreen notes) on demand via CLI without scanning the repository.
+description: Query the user's personal Nexus Knowledge Graph (Ontology concepts, 1-2 hop subgraphs, semantic paths, and evergreen notes) on demand via CLI without scanning the repository.
 ---
 
 # Nexus Knowledge Graph Query
 
-Use the Nexus CLI in `/Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app` to inspect concepts, relations, and notes via progressive disclosure:
+Use the Nexus CLI in `<NEXUS_DIR>/app` to inspect concepts, relations, and notes via progressive disclosure:
 
 1. List the domains, then the notes in one (combine `--tag`, `--concept`, `--review fresh`, `--since YYYY-MM-DD`):
-   `cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app && npm run query -- tags --compact`
-   `cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app && npm run query -- list --tag <tag_id> --compact`
+   `cd <NEXUS_DIR>/app && npm run query -- tags --compact`
+   `cd <NEXUS_DIR>/app && npm run query -- list --tag <tag_id> --compact`
 2. Search concepts & documents (add `--tag <tag_id>` to narrow):
-   `cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app && npm run query -- search "<query>" --compact`
+   `cd <NEXUS_DIR>/app && npm run query -- search "<query>" --compact`
 3. Expand 1-2 hop concept neighborhood (includes definitions, edges, and Top 3 related doc summaries):
-   `cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app && npm run query -- subgraph <concept_id> --hops 1 --compact`
+   `cd <NEXUS_DIR>/app && npm run query -- subgraph <concept_id> --hops 1 --compact`
 4. Find shortest semantic path between two concepts:
-   `cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app && npm run query -- path <from_id> <to_id> --compact`
+   `cd <NEXUS_DIR>/app && npm run query -- path <from_id> <to_id> --compact`
 5. Fetch full Markdown only for the specific document(s) needed:
-   `cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app && npm run query -- doc <doc_id> --comments --compact`
+   `cd <NEXUS_DIR>/app && npm run query -- doc <doc_id> --comments --compact`
 6. Inspect pending reading annotations (`comments.json` + `## 備註`):
-   `cd /Users/ludwigchao/Desktop/Ludwig/Projects/Nexus/app && npm run query -- annotations --compact`
+   `cd <NEXUS_DIR>/app && npm run query -- annotations --compact`
 ```
