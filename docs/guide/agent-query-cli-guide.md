@@ -27,7 +27,7 @@ To let Coding Agents or LLMs query your Nexus Knowledge Graph without scanning t
    npm run query -- annotations
    ```
 
-`list` returns each note's title, summary, tags and file path, newest first. Its filters (`--tag`, `--concept`, `--review`, `--since YYYY-MM-DD`) combine, and a repeated `--tag` or `--concept` must all match. `total` counts every match; raise `--limit` (default 50) to see the rest. `search` and `sections` also take `--tag`. An unknown tag is an error that lists the valid ones.
+`list` returns each note's title, summary, tags and file path, newest first. Its filters (`--tag`, `--concept`, `--review`, `--since YYYY-MM-DD`) combine, and a repeated `--tag` or `--concept` must all match. `total` counts every match; raise `--limit` (default 50) to see the rest. `search` and `sections` also take `--tag`; both rank `type: synthesis` notes a little higher, and `search` returns each note's `type`. An unknown tag is an error that lists the valid ones.
 
 All commands automatically resolve `NEXUS_KNOWLEDGE_DIR` from `app/.env.local` (or `--vault <path>`), and support `--public` (exclude drafts) and `--compact` (single-line JSON).
 

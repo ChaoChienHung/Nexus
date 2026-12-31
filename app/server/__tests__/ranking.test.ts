@@ -26,6 +26,16 @@ function makeDoc(partial: Partial<IndexedDocument> & { id: string; title: string
 }
 
 describe('BM25 concept-to-document ranking', () => {
+  it('puts a synthesis note before an equal source note, but not before a clearly better one', () => {
+    const concept = { concept_id: 'concept.cache', kind: 'concept', labels: { en: 'Cache', 'zh-Hant': '快取' }, contexts: { en: '', 'zh-Hant': '' }, relations: [] } as OntologyConcept;
+    const doc = (id: string, type: 'source' | 'synthesis', body: string) =>
+      makeDoc({ id, title: id, body, frontmatter: { id, title: id, type } });
+    const order = (docs: IndexedDocument[]) => rankRelatedDocumentsForConcepts([concept], [...docs, ...['p', 'q', 'r'].map((x) => doc(x, 'source', 'other words here'))])['concept.cache'].map((d) => d.docId);
+    expect(order([doc('a', 'source', 'cache basics text'), doc('b', 'synthesis', 'cache basics text')])).toEqual(['b', 'a']);
+    expect(order([doc('a', 'source', 'cache cache cache cache cache'), doc('b', 'synthesis', 'cache once in a much longer text about many other things here')])[0]).toBe('a');
+  });
+
+
   it('tokenizes English words and CJK bigrams cleanly', () => {
     const tokens = tokenizeBilingual('Clustering 分群分析 is great');
     expect(tokens).toContain('clustering');

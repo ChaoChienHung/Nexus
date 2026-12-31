@@ -59,7 +59,9 @@ Finally, explicit graph edges add a deterministic structural boost:
 - Frontmatter `concepts` (`explains` edge): `+2.5`
 - Inline `[[concept.*]]` (`mentions` edge): `+1.0`
 
-$$\text{Score}(c, d) = \text{BM25}(c, d) + \text{StructuralBoost}(c, d)$$
+$$\text{Score}(c, d) = w_{\text{type}}(d) \cdot \text{BM25}(c, d) + \text{StructuralBoost}(c, d)$$
+
+$w_{\text{type}}$ is 1.2 for `type: synthesis` and 1 otherwise, so a note that combines several sources leads when it fits about as well as a single-source note. Search and section search use the same weight (`SYNTHESIS_WEIGHT` in `app/server/ranking.ts`).
 
 Documents are filtered before truncating to **up to Top 3** (`topK = 3`) so unrelated notes are never used to pad the list:
 - Explicitly linked documents (`explains` or `mentions`) are always eligible.

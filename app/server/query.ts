@@ -1,9 +1,10 @@
 import { filterDocuments, sortDocuments, type DocumentFilter } from './docFilter';
-import { tokenizeBilingual } from './ranking';
+import { tokenizeBilingual, typeWeight } from './ranking';
 import type {
   ConceptRankedDoc,
   DocReviewStatus,
   DocStatus,
+  DocumentType,
   GraphEdge,
   IndexedDocument,
   LogicChainStep,
@@ -37,6 +38,8 @@ export interface DocumentSearchHit {
   summary: string;
   status: DocStatus;
   review: DocReviewStatus;
+  /** 'synthesis' combines several sources; 'source' sums up one. */
+  type?: DocumentType;
   tags: string[];
   concepts: string[];
   score: number;
@@ -317,7 +320,8 @@ function scoreDocumentsBM25(
       if (doc.summary.toLowerCase().includes(qLower)) boost += 1.5;
     }
 
-    const total = bm25 + boost;
+    // An exact id or title still wins; only the text match is weighted.
+    const total = bm25 * typeWeight(doc) + boost;
     if (total > 0) {
       scores.set(doc.id, Number(total.toFixed(4)));
     }
@@ -429,6 +433,7 @@ export function searchNexus(
         summary: d.summary,
         status: d.status,
         review: d.review,
+        type: d.frontmatter.type,
         tags: d.tags,
         concepts: d.concepts,
         score: docScores.get(d.id) ?? 0,
@@ -523,7 +528,7 @@ export function searchSections(
     if (ch.heading.toLowerCase().includes(qLower)) boost += 3.5;
     if (ch.content.toLowerCase().includes(qLower)) boost += 1.5;
 
-    const score = Number((bm25 + boost).toFixed(4));
+    const score = Number((bm25 * typeWeight(ch.doc) + boost).toFixed(4));
     if (score > 0) {
       const plain = ch.content.replace(/\s+/g, ' ').trim();
       hits.push({

@@ -16,7 +16,7 @@ import {
   UI_COPY,
   type UiLang,
 } from '../i18n';
-import { attachOutline } from '../markdown-viewer/outline.ts';
+import { attachOutline, jumpTo } from '../markdown-viewer/outline.ts';
 import { renderDocumentMarkdown, slugifyHeadingClient } from '../documentMarkdown';
 import type {
   DocReviewStatus,
@@ -300,7 +300,7 @@ export function DocumentReader({
     return attachOutline(proseRef.current, { label: t.outline });
   }, [renderedHtml, isEditing, t.outline]);
 
-  // Scroll smoothly to the cited sentence when a comment is clicked in the right panel
+  // Scroll to the cited sentence when a comment is clicked in the right panel
   useEffect(() => {
     if (!jumpRequest || isEditing || !proseRef.current) return;
     const marks = proseRef.current.querySelectorAll<HTMLElement>(
@@ -308,7 +308,7 @@ export function DocumentReader({
     );
     if (marks.length === 0) return;
 
-    marks[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    jumpTo(marks[0], 'center');
     marks.forEach((m) => {
       m.classList.remove('pulse');
       // Force reflow to restart animation on repeated clicks
@@ -317,7 +317,7 @@ export function DocumentReader({
     });
   }, [jumpRequest, isEditing, renderedHtml]);
 
-  // Scroll smoothly to target heading when a section deep-link is triggered
+  // Scroll to target heading when a section deep-link is triggered
   useEffect(() => {
     if (!sectionJumpRequest || isEditing || !proseRef.current) return;
     const query = sectionJumpRequest.section.trim();
@@ -333,7 +333,7 @@ export function DocumentReader({
     );
     if (!match) return;
 
-    match.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    jumpTo(match, 'center');
     match.classList.remove('section-highlight-pulse');
     void match.offsetWidth;
     match.classList.add('section-highlight-pulse');
@@ -530,6 +530,14 @@ export function DocumentReader({
         ) : (
           <>
             <div className="doc-header-meta">
+              {doc.frontmatter.type && (
+                <>
+                  <span className={`doc-type ${doc.frontmatter.type}`}>
+                    {doc.frontmatter.type === 'synthesis' ? t.synthesisNode : t.sourceNode}
+                  </span>
+                  <span className="meta-sep">·</span>
+                </>
+              )}
               <span className="status-label">
                 <span className={`status-dot ${doc.status}`} />
                 {doc.status}

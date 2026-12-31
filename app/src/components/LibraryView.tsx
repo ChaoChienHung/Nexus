@@ -187,6 +187,11 @@ export function LibraryView({
                   </span>
                   {d.summary && <span className="library-row-summary">{d.summary}</span>}
                   <span className="library-row-meta">
+                    {d.frontmatter.type && (
+                      <span className={`doc-type ${d.frontmatter.type}`}>
+                        {d.frontmatter.type === 'synthesis' ? t.synthesisNode : t.sourceNode}
+                      </span>
+                    )}
                     {d.tags.map((tag) => (
                       <span key={tag}>{tagLabels.get(tag) ?? tag}</span>
                     ))}

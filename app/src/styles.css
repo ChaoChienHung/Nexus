@@ -870,6 +870,15 @@ a { color: var(--accent); text-decoration: none; }
   padding: 40px 40px 140px;
 }
 
+.doc-type {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  font-size: 0.92em;
+  font-weight: 600;
+}
+.doc-type.synthesis { background: color-mix(in srgb, #8a5cc0 20%, transparent); color: var(--text-primary); }
+
 .doc-header-meta {
   display: flex;
   flex-wrap: wrap;
@@ -997,9 +1006,9 @@ a { color: var(--accent); text-decoration: none; }
 }
 
 .prose :is(h4, h5, h6) { font-family: var(--font-sans); line-height: 1.4; }
-.prose h4 { font-size: 19.5px; font-weight: 650; margin: 32px 0 10px; }
-.prose h5 { font-size: 17.5px; font-weight: 700; color: var(--text-secondary); margin: 26px 0 8px; }
-.prose h6 { font-size: 15px; font-weight: 600; color: var(--text-muted); margin: 24px 0 6px; }
+.prose h4 { font-size: 21px; font-weight: 650; margin: 32px 0 10px; }
+.prose h5 { font-size: 19.5px; font-weight: 700; color: var(--text-secondary); margin: 26px 0 8px; }
+.prose h6 { font-size: 18.5px; font-weight: 600; color: var(--text-muted); margin: 24px 0 6px; }
 /* Clear the sticky top bar when the outline jumps to a heading. */
 .prose :is(h1, h2, h3, h4, h5, h6) { scroll-margin-top: 80px; }
 
@@ -1008,6 +1017,15 @@ a { color: var(--accent); text-decoration: none; }
 .prose li { margin-bottom: 8px; padding-left: 4px; }
 .prose li::marker { color: var(--text-muted); }
 .prose strong { font-weight: 650; }
+
+/* One formula is hundreds of elements, so blocks with formulas are laid out only near the screen. */
+.prose > :is(p, ul, ol, blockquote, .mdv-table, .mdv-math):has(.katex) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 9em;
+}
+/* Such a block cuts off what sticks out, so list numbers need room inside it. */
+.prose > :is(ul, ol):has(.katex) { margin-left: -26px; padding-left: 52px; }
+.prose > :is(ul, ol):has(.katex) > li:last-child { margin-bottom: 0; }
 
 .prose code {
   font-family: var(--font-mono);
@@ -2207,7 +2225,9 @@ a { color: var(--accent); text-decoration: none; }
 .quick-notes-view.prose h1 { font-size: 26px; margin-bottom: 16px; }
 .quick-notes-view.prose h2 { font-size: 20px; margin: 30px 0 10px; }
 .quick-notes-view.prose h3 { font-size: 18px; margin: 24px 0 8px; }
-.quick-notes-view.prose :is(h4, h5) { font-size: 16px; }
+.quick-notes-view.prose h4 { font-size: 17.5px; }
+.quick-notes-view.prose h5 { font-size: 17px; }
+.quick-notes-view.prose h6 { font-size: 16.5px; }
 .quick-notes-view.prose p,
 .quick-notes-view.prose ul,
 .quick-notes-view.prose ol { margin-bottom: 14px; }

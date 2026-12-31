@@ -80,6 +80,8 @@ export function renderDocumentMarkdown(body: string, docId: string, context: Doc
     renderMath,
     labels: VIEWER_LABELS,
     joinQuotes: true,
+    // An embedded part of another note keeps its headings plain.
+    numberHeadings: depth === 0,
     keepEscapedPipesInTableMath: true,
     linkAttributes: fileLinkAttributes,
     resolveUrl: (url, kind) => {

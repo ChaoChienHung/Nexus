@@ -11,6 +11,9 @@ const BM25_K1 = 1.5;
 const BM25_B = 0.75;
 const EXPLAINS_BOOST = 2.5;
 const MENTIONS_BOOST = 1.0;
+/** Synthesis notes combine several sources, so they come first when they fit about as well as a single-source note. */
+export const SYNTHESIS_WEIGHT = 1.2;
+export const typeWeight = (doc: IndexedDocument) => (doc.frontmatter.type === 'synthesis' ? SYNTHESIS_WEIGHT : 1);
 export const MIN_SEMANTIC_BM25 = 1.5;
 export const MIN_SEMANTIC_RELATIVE_RATIO = 0.25;
 
@@ -181,7 +184,7 @@ export function rankRelatedDocumentsForConcepts(
       const isExplained = doc.concepts.includes(concept.concept_id);
       const isMentioned = doc.mentionedConcepts.includes(concept.concept_id);
       const structuralBoost = isExplained ? EXPLAINS_BOOST : isMentioned ? MENTIONS_BOOST : 0;
-      const totalScore = bm25 + structuralBoost;
+      const totalScore = bm25 * typeWeight(doc) + structuralBoost;
 
       // Explicit links are always eligible; unlinked ('semantic') candidates must
       // match at least one full canonical label/alias and clear MIN_SEMANTIC_BM25
