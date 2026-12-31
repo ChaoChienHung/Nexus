@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Network, Quote, RefreshCw, Send, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react';
-import { askVault, fetchOllamaModels } from '../api';
+import { Copy, Network, Quote, RefreshCw, Send, SlidersHorizontal, Sparkles, Trash2, X } from 'lucide-react';
+import { askVault, fetchAskPrompt, fetchOllamaModels } from '../api';
 import { UI_COPY, type UiLang } from '../i18n';
 import { renderAnswerMarkdown } from '../documentMarkdown';
 import { extractLocalSubgraph } from '../../server/localGraph';
@@ -84,6 +84,23 @@ function loadConfig(): AskConfig {
   }
 }
 
+// Some embedded browsers block the clipboard API but still allow the older copy command.
+async function copyText(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const box = document.createElement('textarea');
+    box.value = text;
+    box.style.position = 'fixed';
+    box.style.opacity = '0';
+    document.body.append(box);
+    box.select();
+    const copied = document.execCommand('copy');
+    box.remove();
+    if (!copied) throw new Error('Copy failed');
+  }
+}
+
 export function AskPanel({
   doc,
   graphNodes,
@@ -106,6 +123,7 @@ export function AskPanel({
   const [loadingModels, setLoadingModels] = useState(false);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [promptNote, setPromptNote] = useState<{ text: string; prompt?: string } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const localGraphStats = useMemo(
@@ -155,6 +173,36 @@ export function AskPanel({
 
   const canSend = (input.trim().length > 0 || pendingCites.length > 0) && !sending;
 
+  // Shared by all three tracks, so a copied prompt carries the same notes as a sent question.
+  function buildRequest(question: string, cites: AskCitedQuestion[]) {
+    return {
+      question,
+      citedItems: cites.length > 0 ? cites : undefined,
+      scope,
+      docId: doc.id,
+      tag: doc.tags[0],
+      includeLocalGraph: includeLocalGraphActive,
+      lang,
+      history: messages.slice(-20).map((m) => ({ role: m.role, content: m.llmContent ?? m.content })),
+    };
+  }
+
+  async function handleCopyPrompt() {
+    if (!canSend) return;
+    let prompt: string | undefined;
+    try {
+      prompt = await fetchAskPrompt(
+        buildRequest(input.trim(), pendingCites.map((c) => ({ ...c, question: c.question.trim() }))),
+      );
+      await copyText(prompt);
+      setPromptNote({ text: t.askPromptCopied });
+    } catch (err) {
+      setPromptNote(
+        prompt ? { text: t.askPromptManual, prompt } : { text: err instanceof Error ? err.message : String(err) },
+      );
+    }
+  }
+
   async function handleSend() {
     const q = input.trim();
     const citesToSend = pendingCites.map((c) => ({ ...c, question: c.question.trim() }));
@@ -169,12 +217,11 @@ export function AskPanel({
       citedItems: citesToSend.length > 0 ? citesToSend : undefined,
     };
 
-    const historyForApi = messages
-      .slice(-20)
-      .map((m) => ({ role: m.role, content: m.llmContent ?? m.content }));
+    const requestBase = buildRequest(q, citesToSend);
 
     onChangeMessages((prev) => [...prev, userTurn]);
     setInput('');
+    setPromptNote(null);
     if (citesToSend.length > 0) {
       onClearCites();
     }
@@ -182,12 +229,7 @@ export function AskPanel({
 
     try {
       const res = await askVault({
-        question: q,
-        citedItems: citesToSend.length > 0 ? citesToSend : undefined,
-        scope,
-        docId: doc.id,
-        tag: doc.tags[0],
-        includeLocalGraph: includeLocalGraphActive,
+        ...requestBase,
         provider: config.provider,
         baseUrl:
           config.provider === 'ollama'
@@ -202,8 +244,6 @@ export function AskPanel({
             : config.provider === 'openai' ? config.openaiModel
               : config.provider === 'anthropic' ? config.anthropicModel
                 : config.provider === 'gemini' ? config.geminiModel : undefined,
-        lang,
-        history: historyForApi,
       });
 
       onChangeMessages((prev) => [
@@ -575,13 +615,25 @@ export function AskPanel({
         </div>
       )}
 
+      {promptNote && (
+        <div className="ask-prompt-note" role="status">
+          {promptNote.text}
+          {promptNote.prompt && (
+            <textarea className="ask-config-input" readOnly rows={5} value={promptNote.prompt} onFocus={(e) => e.target.select()} />
+          )}
+        </div>
+      )}
+
       <div className="ask-composer">
         <textarea
           className="ask-input"
           rows={2}
           placeholder={t.askPlaceholder}
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => {
+            setInput(e.target.value);
+            setPromptNote(null);
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
@@ -589,6 +641,16 @@ export function AskPanel({
             }
           }}
         />
+        <button
+          type="button"
+          className="btn ask-send-btn"
+          disabled={!canSend}
+          onClick={() => void handleCopyPrompt()}
+          title={t.askCopyPrompt}
+          aria-label={t.askCopyPrompt}
+        >
+          <Copy size={14} />
+        </button>
         <button
           type="button"
           className="btn btn-primary ask-send-btn"

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
-import { askNexusVault, listOllamaModels, type AskRequest } from './ask';
+import { askNexusVault, buildAskPrompt, listOllamaModels, type AskRequest } from './ask';
 import { resolveVaultOptions, saveCustomVault } from './config';
 import { buildNexusIndex } from './indexer';
 import {
@@ -231,7 +231,8 @@ export function nexusApiPlugin(options: NexusApiPluginOptions): Plugin {
           }
 
           // POST /api/ask — Ask Vault Q&A grounded in query.ts + Ontology
-          if (req.method === 'POST' && pathname === '/api/ask') {
+          // POST /api/ask/prompt — the same request as text to paste into any AI; calls no model
+          if (req.method === 'POST' && (pathname === '/api/ask' || pathname === '/api/ask/prompt')) {
             const payload = JSON.parse(await readBody(req)) as Partial<AskRequest>;
             const question = payload.question?.trim() ?? '';
             const citedItems = Array.isArray(payload.citedItems) ? payload.citedItems : [];
@@ -239,19 +240,25 @@ export function nexusApiPlugin(options: NexusApiPluginOptions): Plugin {
               return sendJson(res, 400, { error: 'question or citedItems is required' });
             }
             const index = buildNexusIndex(activeKnowledgeDir, { includeDrafts: true });
-            const result = await askNexusVault(index, {
+            const request = {
               question,
               citedItems,
               scope: payload.scope ?? 'vault',
               docId: payload.docId,
               tag: payload.tag,
               includeLocalGraph: Boolean(payload.includeLocalGraph),
+              lang: payload.lang,
+              history: payload.history,
+            };
+            if (pathname === '/api/ask/prompt') {
+              return sendJson(res, 200, { prompt: buildAskPrompt(index, request) });
+            }
+            const result = await askNexusVault(index, {
+              ...request,
               provider: payload.provider ?? 'retrieval',
               baseUrl: payload.baseUrl,
               apiKey: payload.apiKey,
               model: payload.model,
-              lang: payload.lang,
-              history: payload.history,
             });
             return sendJson(res, 200, result);
           }

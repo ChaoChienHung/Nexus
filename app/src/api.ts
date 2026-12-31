@@ -342,6 +342,19 @@ export async function askVault(payload: AskRequest): Promise<AskResponse> {
   return res.json() as Promise<AskResponse>;
 }
 
+export async function fetchAskPrompt(payload: Omit<AskRequest, 'provider' | 'baseUrl' | 'apiKey' | 'model'>): Promise<string> {
+  const res = await fetch('/api/ask/prompt', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: res.statusText }));
+    throw new Error(err.error || 'Failed to build the prompt');
+  }
+  return ((await res.json()) as { prompt: string }).prompt;
+}
+
 export class QuickNoteRequestError extends Error {
   constructor(
     message: string,

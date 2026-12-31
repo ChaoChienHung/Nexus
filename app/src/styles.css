@@ -2911,6 +2911,14 @@ a { color: var(--accent); text-decoration: none; }
   flex-shrink: 0;
 }
 
+.ask-prompt-note {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 /* Dual-action selection popover (Comment | Ask) + inline Cite & Ask composer */
 .selection-menu-row {
   display: inline-flex;

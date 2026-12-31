@@ -2,6 +2,11 @@
 
 ## Awaiting review
 
+- [ ] Copy an Ask question as a prompt
+  - **Delivered:** The Ask tab has a copy button beside Send. It copies the rules, matching notes, citations, earlier turns and the question as one text for any AI, with no key or model. This completes the three tracks in `AGENTS.md`; all three share one set of rules in `app/server/ask.ts`.
+  - **Evidence:** Typecheck, 91 tests and build pass. One test checks that the copied text contains everything the Ollama track sends. Copied from the Ask tab in a browser on the sample notes.
+  - **Review focus:** Whether the icon alone is clear enough.
+
 - [ ] Updated Viewer, note types and Synthesis first
   - **Delivered:** Spaces before a line show as an indent, headings are numbered (the file is not changed), H4–H6 are larger than the text, and formula-heavy notes skip layout off screen. Jumps to a heading or comment are now instant, because a smooth scroll missed its target once blocks are skipped. The library and the Reader label each note Wiki or Synthesis. Search, section search and related notes multiply the text score of Synthesis notes by 1.2.
   - **Evidence:** Typecheck, 90 tests and build pass. Checked in a browser on a copy of Nexus-Vault, light at 375px and dark at 1280px: labels, numbers, heading sizes, and three contents jumps on a note with 192 formulas (178–191 skipped off screen). Comment jumps and a real phone were not tried.

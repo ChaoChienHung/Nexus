@@ -292,6 +292,38 @@ function buildRetrievalFallbackAnswer(
   return lines.join('\n');
 }
 
+// The one set of answering rules, shared by all three tracks: copied prompt, local model and API.
+function buildSystemPrompt(contextPrompt: string, hasLocalGraph: boolean, lang: 'zh-Hant' | 'en'): string {
+  return lang === 'zh-Hant'
+      ? hasLocalGraph
+        ? `你是 Nexus 個人知識庫的閱讀助手。請嚴格根據以下提供的「局部知識圖譜」、「術語概念」與「筆記段落」回答使用者的問題，善用局部圖譜中的概念語意關係與相鄰筆記脈絡來解釋結構或推薦延伸閱讀，保持精簡清晰；若資料不足請明確說明，不要編造不存在於筆記或圖譜中的事實。\n\n${contextPrompt || '(無檢索結果)'}`
+        : `你是 Nexus 個人知識庫的閱讀助手。請嚴格根據以下提供的「術語概念」與「筆記段落」回答使用者的問題，保持精簡清晰；若資料不足請明確說明，不要編造不存在於筆記中的事實。\n\n${contextPrompt || '(無檢索結果)'}`
+      : hasLocalGraph
+        ? `You are the Nexus personal knowledge base assistant. Answer the user's question concisely using the provided Local Knowledge Graph, Ontology Concepts, and Note Sections below. Use the concept relations and connected notes in the Local Knowledge Graph to explain structure or suggest follow-up notes, and if the provided context does not cover something, say so clearly without fabricating facts.\n\n${contextPrompt || '(No retrieved context)'}`
+        : `You are the Nexus personal knowledge base assistant. Answer the user's question concisely using the provided Ontology Concepts and Note Sections below. If the notes do not cover something, say so clearly.\n\n${contextPrompt || '(No retrieved context)'}`;
+}
+
+/** Prompt track: the same rules, notes and history the model tracks send, as one text to paste into any AI. */
+export function buildAskPrompt(
+  index: NexusIndex,
+  req: Omit<AskRequest, 'provider' | 'baseUrl' | 'apiKey' | 'model'>,
+): string {
+  const lang = req.lang ?? 'zh-Hant';
+  const { contextPrompt, localGraphUsed } = buildGroundedContext(index, { ...req, provider: 'retrieval' });
+  const zh = lang === 'zh-Hant';
+  const history = (req.history ?? []).slice(-20);
+  return [
+    buildSystemPrompt(contextPrompt, Boolean(localGraphUsed), lang),
+    history.length > 0 &&
+      `### ${zh ? '先前的對話' : 'Earlier conversation'}\n${history
+        .map((turn) => `${turn.role === 'user' ? (zh ? '使用者' : 'User') : zh ? '助手' : 'Assistant'}${zh ? '：' : ': '}${turn.content}`)
+        .join('\n\n')}`,
+    `### ${zh ? '我的問題' : 'My question'}\n${formatUserAskMessage(req.question, req.citedItems, lang)}`,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
 export async function askNexusVault(index: NexusIndex, req: AskRequest): Promise<AskResponse> {
   const lang = req.lang ?? 'zh-Hant';
   const { citations, concepts, contextPrompt, localGraphUsed, localGraphSummaryLines } =
@@ -309,14 +341,7 @@ export async function askNexusVault(index: NexusIndex, req: AskRequest): Promise
     };
   }
 
-  const systemPrompt =
-    lang === 'zh-Hant'
-      ? localGraphUsed
-        ? `你是 Nexus 個人知識庫的閱讀助手。請嚴格根據以下提供的「局部知識圖譜」、「術語概念」與「筆記段落」回答使用者的問題，善用局部圖譜中的概念語意關係與相鄰筆記脈絡來解釋結構或推薦延伸閱讀，保持精簡清晰；若資料不足請明確說明，不要編造不存在於筆記或圖譜中的事實。\n\n${contextPrompt || '(無檢索結果)'}`
-        : `你是 Nexus 個人知識庫的閱讀助手。請嚴格根據以下提供的「術語概念」與「筆記段落」回答使用者的問題，保持精簡清晰；若資料不足請明確說明，不要編造不存在於筆記中的事實。\n\n${contextPrompt || '(無檢索結果)'}`
-      : localGraphUsed
-        ? `You are the Nexus personal knowledge base assistant. Answer the user's question concisely using the provided Local Knowledge Graph, Ontology Concepts, and Note Sections below. Use the concept relations and connected notes in the Local Knowledge Graph to explain structure or suggest follow-up notes, and if the provided context does not cover something, say so clearly without fabricating facts.\n\n${contextPrompt || '(No retrieved context)'}`
-        : `You are the Nexus personal knowledge base assistant. Answer the user's question concisely using the provided Ontology Concepts and Note Sections below. If the notes do not cover something, say so clearly.\n\n${contextPrompt || '(No retrieved context)'}`;
+  const systemPrompt = buildSystemPrompt(contextPrompt, Boolean(localGraphUsed), lang);
 
   const userContent = formatUserAskMessage(req.question, req.citedItems, lang);
 

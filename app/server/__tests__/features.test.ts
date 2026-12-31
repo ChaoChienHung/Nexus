@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { askNexusVault, formatUserAskMessage } from '../ask';
+import { askNexusVault, buildAskPrompt, formatUserAskMessage } from '../ask';
 import { buildNexusIndex } from '../indexer';
 import {
   extractDocumentSections,
@@ -135,5 +135,33 @@ describe('Scoped search, section BM25, and offline Ask Vault', () => {
     });
     expect(res.providerUsed).toBe('retrieval');
     expect(res.citations.length).toBeGreaterThan(0);
+  });
+
+  it('copies the same rules, notes, citations and history the model tracks send', async () => {
+    const index = buildNexusIndex(sampleKnowledgeDir, { includeDrafts: true });
+    const doc = index.documents[0];
+    const request = {
+      question: 'Why does this matter?',
+      citedItems: [{ id: 'c1', docId: doc.id, docTitle: doc.title, quote: 'A quoted line', question: 'Meaning?' }],
+      scope: 'doc' as const,
+      docId: doc.id,
+      lang: 'en' as const,
+      history: [{ role: 'user' as const, content: 'An earlier question' }],
+    };
+    const prompt = buildAskPrompt(index, request);
+
+    const sent: Array<{ role: string; content: string }> = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (_url: unknown, init?: { body?: unknown }) => {
+      sent.push(...JSON.parse(String(init?.body)).messages);
+      return new Response(JSON.stringify({ message: { content: 'ok' } }));
+    }) as typeof fetch;
+    try {
+      await askNexusVault(index, { ...request, provider: 'ollama' });
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    expect(sent).toHaveLength(3);
+    for (const message of sent) expect(prompt).toContain(message.content);
   });
 });
