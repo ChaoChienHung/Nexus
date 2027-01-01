@@ -6,6 +6,15 @@ Completed work awaiting review. Entries use the format in `TODO.md` (Task rules)
 
 Compare each deliverable with what was promised, then read the review focus. To accept, tick the top checkbox. To ask for changes, add a `**Feedback:**` line under the entry.
 
+- [ ] T-024 Viewer update: SVG inside a sentence
+  - **Context:** Requested by the author (2027-01-01), after the shared Viewer was fixed for Mentorion.
+  - **Acceptance:** The copy in `app/src/markdown-viewer/` equals the blueprint again, and notes look as before.
+  - **Deliverables:**
+    - [x] An SVG without a width is visible inside a line of text; before, its width was zero.
+    - [x] `app/src/viewerLabels.ts` has the three new labels. The new `cornerZoom` and `renderSummary` are not used in Nexus yet.
+  - **Evidence:** Typecheck, 92 tests and build pass. Checked in a browser on a copy of the sample notes at 375px and 1280px: a picture in a sentence, alone, side by side, and enlarged. Not checked on Nexus-Vault or a real phone.
+  - **Review focus:** None beyond normal reading.
+
 - [ ] T-003 Copy an Ask question as a prompt
   - **Context:** Not recorded.
   - **Acceptance:** Not recorded.
