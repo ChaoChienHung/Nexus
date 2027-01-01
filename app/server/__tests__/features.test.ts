@@ -149,6 +149,8 @@ describe('Scoped search, section BM25, and offline Ask Vault', () => {
       history: [{ role: 'user' as const, content: 'An earlier question' }],
     };
     const prompt = buildAskPrompt(index, request);
+    expect(prompt).toContain('exclude homonyms');
+    expect(buildAskPrompt(index, { ...request, lang: 'zh-Hant' })).toContain('同詞異義排除');
 
     const sent: Array<{ role: string; content: string }> = [];
     const realFetch = globalThis.fetch;
@@ -164,4 +166,19 @@ describe('Scoped search, section BM25, and offline Ask Vault', () => {
     expect(sent).toHaveLength(3);
     for (const message of sent) expect(prompt).toContain(message.content);
   });
+});
+
+
+it('uses ontology aliases to recover passages without the query term, respecting doc scope', async () => {
+  const index = buildNexusIndex(sampleKnowledgeDir, { includeDrafts: true });
+  const concept = index.concepts.find(c => c.concept_id === 'concept.knowledge_base')!;
+  concept.aliases = [...(concept.aliases ?? []), 'syntheticlookup'];
+  const question = 'syntheticlookup';
+  expect(searchSections(index, question)).toHaveLength(0);
+  const result = await askNexusVault(index, { question, scope: 'vault', provider: 'retrieval' });
+  expect(result.citations.length).toBeGreaterThan(0);
+  expect(result.citations.some(c => c.sectionHeading)).toBe(true);
+  const docId = index.documents[0].id;
+  const scoped = await askNexusVault(index, { question, provider: 'retrieval', scope: 'doc', docId });
+  expect(scoped.citations.every(c => c.docId === docId)).toBe(true);
 });

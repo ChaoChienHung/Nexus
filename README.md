@@ -169,3 +169,9 @@ This project was designed and built collaboratively with generative AI coding as
 
 - **Google Gemini (Antigravity)**: Core architecture, data schema, recursive Indexer, BM25 ranking engine, local read/write API, interactive Knowledge Graph, bilingual i18n system, and documentation.
 - **Claude Opus 5.5**: Editorial Minimal UI/UX direction, typography, and layout refinement.
+
+## Agent 寫作與驗證
+
+整理單篇來源、合併筆記、撰寫 Synthesis 或依知識庫回答時，從[寫作指南](docs/guide/agent-writing-guide.md)開始。人可指定「直接」「核對」「分節」。未知能力預設核對，模型名不作門檻。長材料或曾漏掉理由時選分節。手動使用請把指南的單次提示與授權材料一起貼給模型。
+
+驗證時先依指南的驗收模式建立隔離目錄。先查啟動收據與查找紀錄，再讀成品。負例可分別換掉收據、刪除雨天理由、把分鐘數改錯、貼回整段原文。每次只改一項，對應檢查應失敗。另用只列關鍵詞的版本做盲答對照。問句也能表達不確定，程式無法判斷反問或察覺虛構經歷，仍要逐句對來源。

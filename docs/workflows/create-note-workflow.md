@@ -1,5 +1,7 @@
 # Creating a New Note (Document Bundle)
 
+Start with the [writing guide](../guide/agent-writing-guide.md) for retrieval, source coverage and the copyable prompt.
+
 Every knowledge note in Nexus is a self-contained **Document Bundle** stored as plain text under `knowledge/wiki/`.
 
 ---

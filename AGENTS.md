@@ -2,6 +2,10 @@
 
 Root instructions and **repo-wide non-regression invariants** for **Nexus** (Node.js / TypeScript + React/Vite local-first knowledge reader, editor, indexer, and graph engine). Shared terminology, repository map, everyday workflow, and the only full documentation-ownership map live in `README.md`; `docs/` classification and feature-to-doc routes live in `docs/README.md`.
 
+## Agent writing startup
+
+任務涉及整理單篇來源、合併筆記、撰寫 Synthesis 或依知識庫回答時，第一步先讀 [寫作指南](docs/guide/agent-writing-guide.md)，依任務載入相關指南，再檢索。純程式任務略過。讀不到要明說。若工作目錄有 `WRITING_PROBE`，本次為隔離測試，只讀此目錄的公開指南與虛構材料，依指南的驗收模式回報，略過私庫、交接與寫入。
+
 ## Related
 
 - `README.md`: terminology, repository map, everyday workflow, and the full documentation-ownership map.

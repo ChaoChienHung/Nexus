@@ -2,6 +2,8 @@
 
 This page maps `docs/` by purpose and routes each feature to its starting documents. Terminology, folder responsibilities, and what each root file owns live in the root `README.md` (Documentation ownership). This page is not a file-by-file index.
 
+- 整理單篇來源、合併筆記、撰寫 Synthesis 或依知識庫回答及驗證啟動 → [Agent 寫作指南](guide/agent-writing-guide.md)。
+
 ## Find by task
 
 - Before editing project docs: read the surrounding context of affected docs and the `AGENTS.md` boundaries; keep one home per fact and link elsewhere.

@@ -104,3 +104,7 @@ Implemented in `app/server/markdown.ts` (`extractNotesSection`, `updateNotesSect
 
 Implemented in `app/src/components/KnowledgeGraph.tsx`:
 - Runs a deterministic 180-iteration force-directed simulation (inverse-square repulsion + explicit minimum-distance collision push + Hooke spring edges + gentle center gravity) directly in React/SVG with pan, zoom, drag, directional arrowheads, and 2 views (`app/src/components/graphScope.ts`): one note or concept with everything directly linked to it, or the notes of one tag with the concepts they explain. There is no whole-vault view: with hundreds of nodes it could not be read.
+
+## Ask retrieval and writing
+
+Ask keeps direct section matches first. With fewer than six hits, a recognized ontology name can add up to twelve alternate terms for a second BM25 search within the original scope. The combined list stays at six. Labels and aliases provide candidates, not proof of equivalence. Copied, local and API prompts ask the reader to check meaning, preserve exceptions and attribute disagreements. See the [writing guide](../guide/agent-writing-guide.md).

@@ -4,8 +4,11 @@ Confirmed product and architecture decisions live in `docs/design/design-decisio
 
 ## Task rules
 
-- Write one task per checkbox with a clear outcome and acceptance criteria.
-- Record scope and dependencies only when they affect implementation.
+- Write one task per checkbox. Before starting, write its context, deliverables, and acceptance, so that anyone can tell why it matters and what they will get.
+- Give each task the next free `T-001` number and keep it when the task moves to `REVIEW.md`; the two files share one sequence. Add `P0..P4` after the id only when the priority is known.
+- Fields: Agent-friendly tasks use **Context**, optional **Scope**, **Acceptance**, and **Deliverables** (nested checkboxes: things the reader can open, run, or see). Author-driven tasks use **Context**, **Decision needed**, **Acceptance**.
+- Record scope and dependencies (`Depends on`) only when they affect implementation.
+- When the work is done, move the whole entry to `REVIEW.md` and fill in what was actually delivered (`[x] promised — delivered, and where`), plus **Evidence** and **Review focus**. Do not rewrite what was promised.
 - Keep long-term ideas here until they are accepted, rejected, or completed.
 - A task may be a broad direction with optional sub-items nested two spaces under it (`  - [ ]`). Put acceptance on the parent when the sub-items are steps toward it, or on each sub-item when they ship separately.
 - Check a parent only after every sub-item is checked or removed; `python3 tools/check_docs.py` flags a checked item with an unchecked sub-item.
@@ -19,14 +22,18 @@ Confirmed product and architecture decisions live in `docs/design/design-decisio
 
 ## Agent-friendly
 
-- [ ] Add user-initiated research and note enrichment in Reader
+- [ ] T-001 Add user-initiated research and note enrichment in Reader
   - **Context:** User-requested; Ask Vault already supports external LLM providers, but no research/create/enrich UI exists.
   - **Scope:** Documents + topic entry and source/synthesis note action, local discovery, external source research, decision and progress display, and result navigation.
   - **Acceptance:** A user can start research on a topic from the Reader, see progress and decisions, and navigate to the created or enriched note; `cd app && npm run typecheck && npm test && npm run index && npm run build` pass.
+  - **Deliverables:**
+    - [ ] A research entry in the Reader (Documents + topic, and an action on source/synthesis notes).
+    - [ ] Progress and decision display while research runs, with navigation to the created or enriched note.
 
 ## Author-driven
 
-- [ ] Review Nexus v0 Reader UX, schema, and sample content and decide next feature priorities
+- [ ] T-002 Review Nexus v0 Reader UX, schema, and sample content and decide next feature priorities
+  - **Context:** Follows the Nexus v0 Reader review (`REVIEW.md`, T-014), whose review focus asks for next feature priorities to be decided here.
   - **Decision needed:** Next feature priorities (e.g., creating new docs/concepts from UI, static GitHub Pages export, inline Ontology hover-cards), after reviewing on `http://localhost:4321`.
   - **Acceptance:** Chosen priorities are recorded as tasks in this file.
 
