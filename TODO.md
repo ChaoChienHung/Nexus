@@ -33,7 +33,7 @@ Confirmed product and architecture decisions live in `docs/design/design-decisio
 ## Author-driven
 
 - [ ] T-002 Review Nexus v0 Reader UX, schema, and sample content and decide next feature priorities
-  - **Context:** Follows the Nexus v0 Reader review (`REVIEW.md`, T-014), whose review focus asks for next feature priorities to be decided here.
+  - **Context:** The v0 Reader and Knowledge Graph are available for a joint walkthrough.
   - **Decision needed:** Next feature priorities (e.g., creating new docs/concepts from UI, static GitHub Pages export, inline Ontology hover-cards), after reviewing on `http://localhost:4321`.
   - **Acceptance:** Chosen priorities are recorded as tasks in this file.
 

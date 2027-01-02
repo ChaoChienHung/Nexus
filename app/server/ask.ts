@@ -341,6 +341,55 @@ export function buildAskPrompt(
     .join('\n\n');
 }
 
+type ProviderInput = {
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+  system: string;
+  turns: NonNullable<AskRequest['history']>;
+};
+
+// These APIs send system instructions separately from the conversation.
+const nativeProviders = {
+  anthropic: {
+    baseUrl: 'https://api.anthropic.com/v1',
+    model: 'claude-sonnet-4-5',
+    request({ baseUrl, model, apiKey, system, turns }: ProviderInput) {
+      return {
+        url: `${baseUrl}/messages`,
+        headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+        body: { model, max_tokens: 2048, system, messages: turns },
+      };
+    },
+    text(data: unknown) {
+      const { content } = data as { content?: Array<{ type?: string; text?: string }> };
+      return (content ?? []).filter(part => part.type === 'text').map(part => part.text ?? '').join('');
+    },
+  },
+  gemini: {
+    baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+    model: 'gemini-2.5-flash',
+    request({ baseUrl, model, apiKey, system, turns }: ProviderInput) {
+      return {
+        url: `${baseUrl}/models/${encodeURIComponent(model)}:generateContent`,
+        headers: { 'x-goog-api-key': apiKey },
+        body: {
+          systemInstruction: { parts: [{ text: system }] },
+          contents: turns.map(turn => ({
+            role: turn.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: turn.content }],
+          })),
+        },
+      };
+    },
+    text(data: unknown) {
+      type Part = { text?: string; thought?: boolean };
+      const { candidates } = data as { candidates?: Array<{ content?: { parts?: Part[] } }> };
+      return (candidates?.[0]?.content?.parts ?? []).filter(part => !part.thought).map(part => part.text ?? '').join('');
+    },
+  },
+};
+
 export async function askNexusVault(index: NexusIndex, req: AskRequest): Promise<AskResponse> {
   const lang = req.lang ?? 'zh-Hant';
   const { citations, concepts, contextPrompt, localGraphUsed, localGraphSummaryLines } =
@@ -362,11 +411,8 @@ export async function askNexusVault(index: NexusIndex, req: AskRequest): Promise
 
   const userContent = formatUserAskMessage(req.question, req.citedItems, lang);
 
-  const messages = [
-    { role: 'system', content: systemPrompt },
-    ...(req.history ?? []).slice(-20),
-    { role: 'user', content: userContent },
-  ];
+  const turns = [...(req.history ?? []).slice(-20), { role: 'user' as const, content: userContent }];
+  const messages = [{ role: 'system', content: systemPrompt }, ...turns];
 
   if (req.provider === 'ollama') {
     const baseUrl = (req.baseUrl?.trim() || 'http://localhost:11434').replace(/\/+$/, '');
@@ -411,32 +457,20 @@ export async function askNexusVault(index: NexusIndex, req: AskRequest): Promise
 
   if (req.provider === 'anthropic' || req.provider === 'gemini') {
     const provider = req.provider;
-    const baseUrl = (req.baseUrl?.trim() || (provider === 'anthropic'
-      ? 'https://api.anthropic.com/v1' : 'https://generativelanguage.googleapis.com/v1beta')).replace(/\/+$/, '');
-    const model = req.model?.trim() || (provider === 'anthropic' ? 'claude-sonnet-4-5' : 'gemini-2.5-flash');
+    const adapter = nativeProviders[provider];
+    const baseUrl = (req.baseUrl?.trim() || adapter.baseUrl).replace(/\/+$/, '');
+    const model = req.model?.trim() || adapter.model;
     const apiKey = req.apiKey?.trim() || '';
     try {
       if (!apiKey) throw new Error('API key is required');
-      const turns = [...(req.history ?? []).slice(-20), { role: 'user' as const, content: userContent }];
-      const isAnthropic = provider === 'anthropic';
-      const url = isAnthropic ? `${baseUrl}/messages` : `${baseUrl}/models/${encodeURIComponent(model)}:generateContent`;
+      const { url, headers, body } = adapter.request({ baseUrl, model, apiKey, system: systemPrompt, turns });
       const res = await fetch(url, {
         method: 'POST',
-        headers: isAnthropic
-          ? { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' }
-          : { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify(isAnthropic
-          ? { model, max_tokens: 2048, system: systemPrompt, messages: turns }
-          : { systemInstruction: { parts: [{ text: systemPrompt }] }, contents: turns.map((turn) => ({ role: turn.role === 'assistant' ? 'model' : 'user', parts: [{ text: turn.content }] })) }),
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify(body),
       });
       if (!res.ok) throw new Error(`API error (${res.status})`);
-      const data = await res.json() as {
-        content?: Array<{ type?: string; text?: string }>;
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
-      };
-      const content = (isAnthropic
-        ? (data.content ?? []).filter((part) => part.type === 'text').map((part) => part.text ?? '').join('')
-        : (data.candidates?.[0]?.content?.parts ?? []).filter((part) => !part.thought).map((part) => part.text ?? '').join('')).trim();
+      const content = adapter.text(await res.json()).trim();
       if (!content) throw new Error('LLM API returned an empty response');
       return { answer: content, citations, concepts, ...graphMeta, providerUsed: provider, modelUsed: model };
     } catch (err) {
